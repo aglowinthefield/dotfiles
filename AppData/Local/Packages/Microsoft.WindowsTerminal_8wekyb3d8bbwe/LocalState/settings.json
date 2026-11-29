@@ -1,7 +1,25 @@
 {
     "$help": "https://aka.ms/terminal-documentation",
     "$schema": "https://aka.ms/terminal-profiles-schema",
-    "actions": [],
+    "actions": 
+    [
+        {
+            "command": 
+            {
+                "action": "sendInput",
+                "input": "\u001b[13;2u"
+            },
+            "id": "User.sendInput.8882FD6D"
+        },
+        {
+            "command": 
+            {
+                "action": "sendInput",
+                "input": "\u001b[13;3u"
+            },
+            "id": "User.sendInput.237E8A98"
+        }
+    ],
     "alwaysShowNotificationIcon": false,
     "alwaysShowTabs": true,
     "copyFormatting": "none",
@@ -25,6 +43,14 @@
         {
             "id": "Terminal.DuplicatePaneAuto",
             "keys": "alt+shift+d"
+        },
+        {
+            "id": "User.sendInput.8882FD6D",
+            "keys": "shift+enter"
+        },
+        {
+            "id": "User.sendInput.237E8A98",
+            "keys": "alt+enter"
         }
     ],
     "newTabMenu": 

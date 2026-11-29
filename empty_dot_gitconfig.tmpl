@@ -30,10 +30,10 @@
 [gpg "ssh"]
   # Verify signatures locally; without this every `%G?` / --show-signature errors out
   allowedSignersFile = ~/.ssh/allowed_signers
-  {{- if eq .chezmoi.os "windows" }}
-  program = "~/AppData/Local/Microsoft/WindowsApps/op-ssh-sign.exe"
-  {{- else if stat (joinPath .chezmoi.homeDir ".ssh/silk_agent_sign") }}
+  {{- if stat (joinPath .chezmoi.homeDir ".ssh/silk_agent_sign") }}
   program = ssh-keygen
+  {{- else if eq .chezmoi.os "windows" }}
+  program = "~/AppData/Local/Microsoft/WindowsApps/op-ssh-sign.exe"
   {{- else if eq .chezmoi.os "darwin" }}
   program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
   {{- else }}
@@ -49,9 +49,9 @@
 [url "git@github.com:"]
     insteadOf = https://github.com/
     insteadOf = git://github.com/
-{{- if eq .chezmoi.os "darwin" }}
+{{- if ne .chezmoi.os "linux" }}
 
-# Pushes go over HTTPS with gh's keychain token instead. SSH auth goes through
+# Pushes go over HTTPS with gh's token instead. SSH auth goes through
 # 1Password's agent, which needs someone at the keyboard to approve, so unattended
 # agents could commit but never push. Fetches stay on SSH.
 [url "https://github.com/"]
@@ -104,6 +104,12 @@
   sshCommand = "\"{{ .chezmoi.homeDir }}/scoop/apps/openssh/current/ssh.exe\""
   {{- end }}
 
+{{ if eq .chezmoi.os "windows" -}}
+# Pushes go over HTTPS (see pushInsteadOf above), authenticated by gh's token.
+[credential "https://github.com"]
+	helper = 
+	helper = !gh auth git-credential
+{{ end -}}
 {{ if eq .chezmoi.os "darwin" -}}
 # Preserve GitHub CLI authentication for HTTPS consumers.
 [credential "https://github.com"]
