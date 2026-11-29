@@ -60,7 +60,7 @@
     }
   ],
   "presets": [],
-  "statusBar": true,
+  "statusBar": false,
   "interceptModel": false,
   "tokenKeeper": false
 }
