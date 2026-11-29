@@ -5,8 +5,17 @@
   A missing file gets the full seed.
 */ -}}
 {{- $s := dict
-      "defaultTools" (list "+codemode") -}}
+      "defaultTools" (list "+codemode" "+grep" "+find") -}}
 {{- if .chezmoi.stdin | trim }}{{ $s = fromJson .chezmoi.stdin }}{{ end -}}
+{{- /* grep and find run ripgrep and respect .gitignore, so searches skip
+       node_modules and .worktrees copies that a bare `grep -r` walks into.
+       Added to every machine's list, keeping tools a machine added itself
+       and skipping any it removed with -name.
+       A list of plain names replaces the defaults and can't take +entries,
+       so it is left alone. */ -}}
+{{- $tools := get $s "defaultTools" | default list -}}
+{{- $plain := false }}{{ range $tools }}{{ if not (or (hasPrefix "+" .) (hasPrefix "-" .)) }}{{ $plain = true }}{{ end }}{{ end -}}
+{{- if not $plain }}{{ range list "+codemode" "+grep" "+find" }}{{ if not (or (has . $tools) (has (printf "-%s" (trimPrefix "+" .)) $tools)) }}{{ $tools = append $tools . }}{{ end }}{{ end }}{{ $s = setValueAtPath "defaultTools" $tools $s }}{{ end -}}
 {{- /* mem0 was dropped in favour of Impression, and billion-context was
        uninstalled: strip both from existing machines. */ -}}
 {{- $strip := list "npm:@mem0/pi-agent-plugin" "npm:billion-context" -}}
