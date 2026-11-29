@@ -65,6 +65,7 @@ Pi reads this file. `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` are symlinks 
 
 ## Voice
 - Before writing any final report, summary, commit message, PR body, handoff note or other write-up, read `~/.agents/skills/clear-voice/SKILL.md` and follow it. Keep write-ups short: no bold-label sections, no restating internals the reader didn't ask about.
+- In terminal replies, a harness reply style (labels, pills, trees) wins on formatting where it conflicts with clear-voice. Clear-voice still governs the words, and governs formatting in commits, PRs, docs and files.
 
 ## Vault location
 - Use `$DEV_VAULT` for the dev vault; when unset, use `~/Documents/somewhere.garden`. Resolve it before accessing notes. Keep agent reports and annotations in this vault.
@@ -76,7 +77,7 @@ Pi reads this file. `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` are symlinks 
 
 ## Systems
 - Tom seeks new systems when the current one gets uncomfortable. Default to tweaking the current system (Topiary cards, skills, charters, vault `🌀 Now/` pages). When he proposes a new tool, workflow or framework for the same job, say so, ask what the current system failed at, and offer the smallest tweak first. Switch only when he names a concrete failure the tweak cannot fix.
-- Cards I file on the Topiary board after we discuss an Topiary change go straight to Ready (`topiary create`, then `topiary ready <id> --yes`), not Triage.
+- Cards I file on the Topiary board after we discuss a Topiary change go straight to Ready (`topiary create`, then `topiary ready <id> --yes`), not Triage.
 - Annotation loop: he annotates files with `<leader>ya` in nvim, which appends to `$DEV_VAULT/Annotations/<repo or file>.md`. "Read my annotations" means the `annotations` skill.
 
 ## Spec ids
