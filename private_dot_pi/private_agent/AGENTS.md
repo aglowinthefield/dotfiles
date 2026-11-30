@@ -35,7 +35,6 @@ Pi reads this file. `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` are symlinks 
 - Show `chezmoi diff` before any apply, and treat every removal as possible data loss.
 
 ## Codemode output
-- For routine Codemode calls, start scripts with `// @options: {"max_output_tokens": 1200}`. Raise the limit only when the task needs more detail.
 - Emit short `text()` summaries or filtered excerpts, not raw nested tool results or large `console.log()` dumps. Preserve error messages and paths needed to act.
 - For long logs, keep the full output in a file and read only the relevant lines.
 
