@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the Node pinned by the nearest .nvmrc or .node-version, resolved when the
 # command runs rather than when the shell started. Agent harnesses build their own
-# PATH (Hermes puts its bundled Node first), so a PATH set up at shell start does
+# PATH (some put a bundled Node first), so a PATH set up at shell start does
 # not follow a repo's pin. Without a pin file this hands off to the next node on PATH.
 set -euo pipefail
 
