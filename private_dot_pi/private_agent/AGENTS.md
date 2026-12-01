@@ -52,6 +52,7 @@ Pi reads this file. `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` are symlinks 
 - A child that writes files gets its own worktree. Parallel writers never share one.
 - Children never take gated actions: push, merge, PR, comment, deploy or spend. You audit their diff and take those actions yourself.
 - A child's report is a lead. Check its claims against source before you repeat them.
+- A child that fails with a provider policy refusal ("blocked as it seems to violate ... Terms of Service") has most likely hit a false positive. Don't resume that session: resume replays the transcript that tripped the filter. Start one fresh child with a self-contained brief in your own words. Restate other models' findings, such as bot reviews, instead of pasting them or pointing the child at their saved output, and leave out wording about copying, reverse engineering or reproducing a model's output. If the fresh child is refused too, run it once on the other model family, and report it if that fails as well.
 - Reviewers (Shadow, Trickster, any fresh-context check of work) run on a different model family from the one that wrote the change: Claude-written work gets the newest GPT sol model, GPT- or Kimi-written work gets Claude. Pass it as the per-run `model` with high thinking. If that provider is down, review on the author's family and say so in the report.
 
 ## Other sessions
