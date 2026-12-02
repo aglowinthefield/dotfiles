@@ -9,6 +9,7 @@ Pi reads this file. `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` are symlinks 
 - Each rule lives in the narrowest file that covers every task it applies to: this file for any repo, a repo's AGENTS.md for every task there, a repo skill or playbook for one kind of task, and a `<repo>-*-local` skill in `~/.agents/skills` for my own setup in one repo.
 - A repo's own files win on how it builds, tests, reviews and ships. This file wins only on my preferences about asking and landing.
 - Repo rules go in AGENTS.md or `.agents/skills`. `.claude/`, `.cursor/` and `.pi/` only point at them or enforce them.
+- A new global skill goes in `~/.agents/skills` with a symlink in `~/.claude/skills`, because Claude Code doesn't read `~/.agents/skills`.
 
 ## Worktrees
 - Work that edits tracked files gets its own worktree and branch, never the main checkout. Before the first edit, run `git worktree add .worktrees/<branch> -b <branch> <base>` from the repo root (base is `main`/`origin/main` unless the work stacks on another branch), then use absolute paths into that worktree for every read, edit and command. This matches worktrunk's layout (`~/.config/worktrunk/config.toml`), so `wt` can manage the worktree afterwards. Then run `wt -C .worktrees/<branch> hook pre-start --foreground --yes`: in repos with a `.config/wt.toml` it reflinks main's dependencies and build caches instead of a full install, and elsewhere it does nothing. If `.worktrees/` isn't in the repo's `.gitignore`, add it in the worktree's first commit.
