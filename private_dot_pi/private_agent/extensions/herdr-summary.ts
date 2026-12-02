@@ -1,7 +1,8 @@
 // PI_HERDR_SUMMARY_MODE=model (default), prompt (no API call), or off.
 // PI_HERDR_SUMMARY_MODEL picks the model as provider/id; the default is anthropic/claude-haiku-4-5.
 // The title also becomes the pi session name, which pi puts in the terminal title, so
-// herdr-bar and the Herdr app name the tab from it. A name set with /name is never overwritten.
+// herdr-bar and the Herdr app's tab-names mod (~/code/herdr.garden) name the tab from it.
+// A name set with /name is never overwritten.
 // The model sees at most 600 characters each of the prompt and assistant reply.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
