@@ -109,12 +109,16 @@ export default function (pi: ExtensionAPI) {
   });
 
   pi.registerCommand("retitle", {
-    description: "Regenerate this session's herdr title from the conversation so far",
-    handler: async (_args, ctx) => {
+    description: "Set a task title, or generate one if no title is given",
+    handler: async (args, ctx) => {
       const mode = process.env.PI_HERDR_SUMMARY_MODE || "model";
+      if (mode === "off" || !promptMode.has(mode)) return;
+      if (args.trim()) {
+        await publishTitle(ctx, modelLabel(args));
+        return;
+      }
       const currentPrompt = latestPrompt(ctx);
-      if (mode === "off" || !promptMode.has(mode) || !currentPrompt) return;
-      await retitle(ctx, mode, currentPrompt, true);
+      if (currentPrompt) await retitle(ctx, mode, currentPrompt, true);
     },
   });
 
@@ -138,6 +142,10 @@ export default function (pi: ExtensionAPI) {
         console.error(`pi-herdr-summary: model unavailable: ${modelName}; keeping previous title`);
       }
     }
+    await publishTitle(ctx, title);
+  }
+
+  async function publishTitle(ctx: ExtensionContext, title: string): Promise<void> {
     if (!title) return;
     rename(title, prior);
     prior = title;
