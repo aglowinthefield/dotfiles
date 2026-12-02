@@ -1,0 +1,53 @@
+# StableBar configuration
+
+## Ownership and preservation
+- This directory is chezmoi source; the target is `~/.config/stablebar` on macOS only.
+- Edit this source in a dotfiles worktree, then inspect a targeted chezmoi diff before applying.
+- Never use `chezmoi re-add` or overwrite source from a later live copy.
+- Back up the live directory outside the source tree before changing it.
+- Preserve appearance and behavior unless requested: `slim` theme, bar settings, layouts, widget order, package versions, and overrides.
+- StableBar Settings writes the live file; reconcile intentional edits manually into source before applying.
+- Ask before installing any dependency or changing package versions.
+
+## Schema and composition
+- `config.json` pins `$schema` to StableBar v0.20.0; the installed baseline is 0.20.0.
+- [Pinned schema](https://raw.githubusercontent.com/stablebox/StableBar/v0.20.0/stablebar.schema.json) is the configuration contract; do not substitute the latest schema silently.
+- [Configuration reference](https://github.com/stablebox/StableBar/blob/v0.20.0/docs/configuration.md) documents includes, templates, tokens, profiles, and overrides.
+- Widgets have unique `id`, `type`, and `position`; positions are `left`, `notchLeft`, `center`, `notchRight`, or `right`.
+- `widgets` defines local widgets; `packages` selects installed package IDs, versions, enabled flags, and settings.
+- `widgetOrder` orders effective widget IDs; `widgetOverrides` customizes package widgets by ID without editing their files.
+- Includes resolve relative to their containing file and apply in order before that file.
+- Objects merge recursively; arrays replace except widgets concatenate, packages merge by ID, and profiles merge by name.
+- `templates` shares widget properties; widget values override templates, and `widgetOverrides` applies last.
+- `layout` and `popup.layout` compose fields and containers; colors use hex with alpha last, measurements use points, and icons use SF Symbols.
+
+## Widget architecture
+- Seven local built-ins cover Apple/app menus, audio, menu-bar items, quick toggles, battery, and clock.
+- `packages/now-playing/2.0.0` uses the native `nowPlaying` provider; its Compact template width is 160, with a center override.
+- `packages/weather/1.0.3` uses `scripts/weather.sh`, location 12561, metric units, and a right-side monitor/vertical display filter.
+- Package manifests name their entry, settings, and allowed hosts; `.source.json` records Store provenance.
+- Keep installed package contents intact; put local customization in root settings or overrides.
+- For new custom widgets, keep one small JSON module and executable script per concern under `widgets/`; register JSON modules through `includes`.
+- In chezmoi source, executable scripts use the `executable_` filename prefix, which is removed in the target.
+- Prefer native providers and built-in tools; share templates only when properties actually repeat.
+
+## Script safety and cost
+- [Widget contract](https://github.com/stablebox/StableBar/blob/v0.20.0/docs/create-a-widget.md): commands run through `/bin/zsh -c`; script shebangs select their interpreter.
+- Scripts return plain text or one JSON object with required `text`; optional `fields` and `lists` feed layouts and popups.
+- Keep diagnostics on stderr and output small; JSON-escape every external value with a suitable serializer.
+- Quote paths and variables; never evaluate event payloads, settings, or network data as shell code.
+- Keep secrets out of Git, commands, output, and logs; pass settings through environment values rather than interpolated shell commands.
+- Use explicit positive `timeout` and conservative `interval` seconds; `interval: null` means startup plus events/actions.
+- Commands must terminate; do not spawn daemons, tight loops, or background children.
+- Bound network time below the widget timeout and use HTTPS to fixed, reviewed hosts; validate and encode user-supplied URL components.
+- Existing weather polls every 1800 seconds, with a 12-second curl limit and 15-second widget timeout.
+- A failed command preserves previous output with a warning; check failure behavior before adding a script.
+
+## Validation and application
+1. From this source directory, run `/Applications/StableBar.app/Contents/MacOS/StableBar --validate config.json`. It composes packages/includes without executing scripts.
+2. Run `/bin/sh -n packages/weather/1.0.3/scripts/executable_weather.sh`; syntax-check any new script with its declared interpreter.
+3. From the worktree root, run `chezmoi --source . status ~/.config/stablebar` and `chezmoi --source . diff --recursive ~/.config/stablebar`; inspect every removal.
+4. Apply only this target with `chezmoi --source . apply ~/.config/stablebar`, then validate `~/.config/stablebar/config.json` with the same binary.
+5. Compare the bar, widget positions, display filters, clock, menus, media controls, and weather popup before accepting a behavior change.
+6. Commit the source changes; do not commit backup archives, credentials, caches, logs, or generated output.
+- [CLI reference](https://github.com/stablebox/StableBar/blob/v0.20.0/docs/command-line.md) defines validation and live inspection commands.

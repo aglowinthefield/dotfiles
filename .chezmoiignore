@@ -20,6 +20,8 @@ komorebi.json
 .config/systemd
 {{- end }}
 {{- if ne .chezmoi.os "darwin" }}
+# StableBar is a macOS application.
+.config/stablebar
 # VS Code settings are laid out for the macOS Library path.
 Library
 # Homebrew only exists on the laptops; the aliases in here would be dead

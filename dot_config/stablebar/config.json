@@ -1,0 +1,123 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Seb-GRAF/StableBar/v0.20.0/stablebar.schema.json",
+  "theme": {
+    "id": "slim"
+  },
+  "bar": {
+    "offset": 0,
+    "keepWindowsClear": true,
+    "keepNotificationsClear": true,
+    "menuBarRevealDelay": 3000
+  },
+  "widgets": [
+    {
+      "id": "apple",
+      "type": "appleMenu",
+      "position": "left"
+    },
+    {
+      "id": "app-menu",
+      "type": "appMenu",
+      "position": "left"
+    },
+    {
+      "id": "sound",
+      "type": "audio",
+      "position": "right",
+      "details": true
+    },
+    {
+      "id": "menu-bar-items",
+      "type": "menuBarItems",
+      "position": "right"
+    },
+    {
+      "id": "quick-toggles",
+      "type": "quickToggles",
+      "position": "right"
+    },
+    {
+      "details": true,
+      "id": "battery",
+      "layout": {
+        "children": [
+          {
+            "type": "battery"
+          },
+          {
+            "field": "text",
+            "type": "field"
+          }
+        ],
+        "type": "row"
+      },
+      "position": "right",
+      "type": "battery"
+    },
+    {
+      "id": "clock",
+      "type": "clock",
+      "position": "right",
+      "format": "EEE MMM d  h:mm a",
+      "details": true,
+      "layout": {
+        "children": [
+          {
+            "field": "date",
+            "role": "secondary",
+            "type": "field"
+          },
+          {
+            "field": "time",
+            "role": "time",
+            "type": "field"
+          }
+        ],
+        "type": "row"
+      }
+    }
+  ],
+  "packages": [
+    {
+      "enabled": true,
+      "id": "now-playing",
+      "settings": {
+        "barLook": "Compact",
+        "barWidth": 160
+      },
+      "version": "2.0.0"
+    },
+    {
+      "enabled": true,
+      "id": "weather",
+      "settings": {
+        "location": "12561",
+        "units": "metric"
+      },
+      "version": "1.0.3"
+    }
+  ],
+  "widgetOrder": [
+    "apple",
+    "app-menu",
+    "now-playing",
+    "weather",
+    "sound",
+    "battery",
+    "clock",
+    "menu-bar-items",
+    "quick-toggles"
+  ],
+  "widgetOverrides": {
+    "now-playing": {
+      "position": "center"
+    },
+    "weather": {
+      "position": "right",
+      "display": [
+        "monitor",
+        "vertical"
+      ]
+    }
+  }
+}
