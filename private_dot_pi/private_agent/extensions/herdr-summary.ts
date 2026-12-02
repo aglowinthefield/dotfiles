@@ -12,7 +12,7 @@ const run = promisify(execFile);
 const source = "pi-summary";
 const defaultModel = "anthropic/claude-haiku-4-5";
 const promptMode = new Set(["model", "prompt", "off"]);
-const systemPrompt = "Name the task this coding conversation is working on, for a narrow sidebar. Return only a specific 2-5 word title. Name the overall goal, not the latest step: follow-ups like committing, testing, merging, deploying or fixing review comments belong to the same task. If a previous title is given and still describes the task, return it unchanged, word for word. Change it only when the user has moved on to different work. No punctuation, quotes, or generic words like conversation or configuration unless they are the topic. Never include credentials. Reply with the title alone on one line, with no preamble.";
+const systemPrompt = "Write a specific task title for a narrow tab: 2-3 words, at most 22 characters. Prefer the part that distinguishes this task; omit the repo name and generic words unless needed. Examples: Fix checkout, Tab naming. Name the overall goal, not follow-up steps like testing, committing, or merging. Keep the previous title unchanged if it still fits the task and length limits. Never include credentials. Return only the title on one line.";
 
 function label(text: string): string {
   // Never expose a prompt fragment or model output that looks like a credential.
@@ -20,6 +20,12 @@ function label(text: string): string {
   const words = text.replace(/[\x00-\x1f\x7f-\x9f]/g, " ").replace(/["'`]/g, "").trim().split(/\s+/).slice(0, 5);
   if (words.some((word) => /[a-z0-9_-]{16,}/i.test(word))) return "Private request";
   return words.join(" ").slice(0, 40).trim();
+}
+
+function modelLabel(text: string): string {
+  const words = label(text).split(" ").slice(0, 3);
+  while (words.length > 1 && words.join(" ").length > 22) words.pop();
+  return words.join(" ").slice(0, 22);
 }
 
 // Models sometimes lead with "Based on the conversation, here's a title:"; the title is the last line.
@@ -124,7 +130,7 @@ export default function (pi: ExtensionAPI) {
             systemPrompt,
             messages: [{ role: "user", content: [{ type: "text", text: `Previous title: ${fresh ? "" : prior}\nUser: ${currentPrompt}\nAssistant: ${latestAnswer(ctx)}` }], timestamp: Date.now() }],
           }, { maxTokens: 48 });
-          if (response.stopReason === "stop") title = label(lastLine(response.content.filter((part) => part.type === "text").map((part) => part.text).join("\n"))) || title;
+          if (response.stopReason === "stop") title = modelLabel(lastLine(response.content.filter((part) => part.type === "text").map((part) => part.text).join("\n"))) || title;
         } catch (error) {
           console.error(`pi-herdr-summary: model call failed: ${String(error)}`);
         }

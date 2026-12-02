@@ -41,7 +41,7 @@ function harness(mode) {
         calls++;
         assert.equal(options.maxTokens, 48);
         assert.match(request.messages[0].content[0].text, /short Pi conversation summaries/);
-        return { stopReason: "stop", content: [{ type: "text", text: "Pi Conversation Summaries Configuration" }] };
+        return { stopReason: "stop", content: [{ type: "text", text: "Pi sidebar titles" }] };
       },
     },
   };
@@ -54,7 +54,16 @@ test("paid mode is the default and publishes a short model label", async () => {
   await h.handlers.get("before_agent_start")({ messageType: "user", prompt: "Give me short Pi conversation summaries" }, h.ctx);
   await h.handlers.get("agent_settled")({ aborted: false }, h.ctx);
   assert.equal(h.calls, 1);
-  assert.match(readFileSync(h.log, "utf8"), /--token\nsummary=Pi Conversation Summaries Configuration\n/);
+  assert.match(readFileSync(h.log, "utf8"), /--token\nsummary=Pi sidebar titles\n/);
+});
+
+test("model titles stay within the tab budget without splitting words", async () => {
+  const h = harness("model");
+  h.ctx.modelRegistry.complete = async () => ({ stopReason: "stop", content: [{ type: "text", text: "Restore terminal shortcuts across layouts" }] });
+  await h.handlers.get("before_agent_start")({ messageType: "user", prompt: "Restore terminal shortcuts" }, h.ctx);
+  await h.handlers.get("agent_settled")({ aborted: false }, h.ctx);
+  assert.equal(h.session.name, "Restore terminal");
+  assert.match(readFileSync(h.log, "utf8"), /--token\nsummary=Restore terminal\n/);
 });
 
 test("prompt mode has no paid call and publishes at most five words", async () => {
@@ -80,7 +89,7 @@ test("model output cannot inject control characters or long titles", async () =>
   h.ctx.modelRegistry.complete = async () => ({ stopReason: "stop", content: [{ type: "text", text: "\u001b]0;bad\u0007 Five words are enough for this long summary" }] });
   await h.handlers.get("before_agent_start")({ messageType: "user", prompt: "Give me short Pi conversation summaries" }, h.ctx);
   await h.handlers.get("agent_settled")({ aborted: false }, h.ctx);
-  assert.match(readFileSync(h.log, "utf8"), /--token\nsummary=]0;bad Five words are enough\n/);
+  assert.match(readFileSync(h.log, "utf8"), /--token\nsummary=]0;bad Five words\n/);
 });
 
 test("resuming restores the branch's own short label", async () => {
@@ -136,7 +145,7 @@ test("the title names the session so herdr-bar can name the tab", async () => {
   const h = harness("model");
   await h.handlers.get("before_agent_start")({ messageType: "user", prompt: "Give me short Pi conversation summaries" }, h.ctx);
   await h.handlers.get("agent_settled")({ aborted: false }, h.ctx);
-  assert.equal(h.session.name, "Pi Conversation Summaries Configuration");
+  assert.equal(h.session.name, "Pi sidebar titles");
   h.ctx.modelRegistry.complete = async () => ({ stopReason: "stop", content: [{ type: "text", text: "Herdr tab naming" }] });
   await h.handlers.get("before_agent_start")({ messageType: "user", prompt: "now rename tabs" }, h.ctx);
   await h.handlers.get("agent_settled")({ aborted: false }, h.ctx);
@@ -163,8 +172,8 @@ test("/retitle names a session from its last user message without a new turn", a
   h.branch.unshift({ type: "message", message: { role: "user", content: [{ type: "text", text: "Give me short Pi conversation summaries" }] } });
   await h.handlers.get("/retitle")("", h.ctx);
   assert.equal(h.calls, 1);
-  assert.equal(h.session.name, "Pi Conversation Summaries Configuration");
-  assert.match(readFileSync(h.log, "utf8"), /summary=Pi Conversation Summaries Configuration\n/);
+  assert.equal(h.session.name, "Pi sidebar titles");
+  assert.match(readFileSync(h.log, "utf8"), /summary=Pi sidebar titles\n/);
 });
 
 test("a chatty preamble is dropped in favour of the title line", async () => {
