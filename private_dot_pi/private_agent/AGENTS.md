@@ -5,6 +5,11 @@ Pi reads this file. `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` are symlinks 
 ## Philosophy
 - Before a design decision (a new module, a seam between projects, a loop, a schema change, a test strategy, where something runs), read `~/code/PHILOSOPHY.md`, or https://github.com/aglowinthefield/skills/blob/main/philosophy/PHILOSOPHY.md where that file doesn't exist. A `## Departures` section in a project's AGENTS.md overrides it for that project.
 
+## Instruction layers
+- Each rule lives in the narrowest file that covers every task it applies to: this file for any repo, a repo's AGENTS.md for every task there, a repo skill or playbook for one kind of task, and a `<repo>-*-local` skill in `~/.agents/skills` for my own setup in one repo.
+- A repo's own files win on how it builds, tests, reviews and ships. This file wins only on my preferences about asking and landing.
+- Repo rules go in AGENTS.md or `.agents/skills`. `.claude/`, `.cursor/` and `.pi/` only point at them or enforce them.
+
 ## Worktrees
 - Work that edits tracked files gets its own worktree and branch, never the main checkout. Before the first edit, run `git worktree add .worktrees/<branch> -b <branch> <base>` from the repo root (base is `main`/`origin/main` unless the work stacks on another branch), then use absolute paths into that worktree for every read, edit and command. This matches worktrunk's layout (`~/.config/worktrunk/config.toml`), so `wt` can manage the worktree afterwards. Then run `wt -C .worktrees/<branch> hook pre-start --foreground --yes`: in repos with a `.config/wt.toml` it reflinks main's dependencies and build caches instead of a full install, and elsewhere it does nothing. If `.worktrees/` isn't in the repo's `.gitignore`, add it in the worktree's first commit.
 - Already in a linked worktree (`git rev-parse --git-dir` contains `/worktrees/`, as in Topiary card runs)? Stay there.
@@ -77,7 +82,6 @@ Pi reads this file. `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` are symlinks 
 
 ## Systems
 - Tom seeks new systems when the current one gets uncomfortable. Default to tweaking the current system (Topiary cards, skills, charters, vault `🌀 Now/` pages). When he proposes a new tool, workflow or framework for the same job, say so, ask what the current system failed at, and offer the smallest tweak first. Switch only when he names a concrete failure the tweak cannot fix.
-- Cards I file on the Topiary board after we discuss a Topiary change go straight to Ready (`topiary create`, then `topiary ready <id> --yes`), not Triage.
 - Annotation loop: he annotates files with `<leader>ya` in nvim, which appends to `$DEV_VAULT/Annotations/<repo or file>.md`. "Read my annotations" means the `annotations` skill.
 
 ## Spec ids
