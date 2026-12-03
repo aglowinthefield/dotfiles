@@ -1,0 +1,17 @@
+#!/bin/sh
+# pr <number>: open that pull request in the browser (gh pr view --web).
+#
+# Lives on PATH so it also works where fish functions do not: pi's `!pr 8261`
+# runs `pr 8261` through bash. It shadows coreutils pr only for one PR
+# number or PR URL; anything else (files, flags, a pipe with no arguments)
+# goes to /usr/bin/pr unchanged.
+if [ "$#" -eq 1 ]; then
+  case "$1" in
+    *[!0-9]* | '') ;;
+    *) exec gh pr view "$1" --web ;;
+  esac
+  case "$1" in
+    https://github.com/*/pull/*) exec gh pr view "$1" --web ;;
+  esac
+fi
+exec /usr/bin/pr "$@"
