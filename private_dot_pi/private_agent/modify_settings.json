@@ -17,8 +17,11 @@
 {{- $plain := false }}{{ range $tools }}{{ if not (or (hasPrefix "+" .) (hasPrefix "-" .)) }}{{ $plain = true }}{{ end }}{{ end -}}
 {{- if not $plain }}{{ range list "+codemode" "+grep" "+find" }}{{ if not (or (has . $tools) (has (printf "-%s" (trimPrefix "+" .)) $tools)) }}{{ $tools = append $tools . }}{{ end }}{{ end }}{{ $s = setValueAtPath "defaultTools" $tools $s }}{{ end -}}
 {{- /* mem0 was dropped in favour of Impression, and billion-context was
-       uninstalled: strip both from existing machines. */ -}}
-{{- $strip := list "npm:@mem0/pi-agent-plugin" "npm:billion-context" -}}
+       uninstalled: strip both from existing machines. pi-multi-pass loads
+       from the fork's session-start-balance branch until
+       hjanuschka/pi-multi-pass#74 ships in a release; both copies can't
+       load at once, since each registers the same providers. */ -}}
+{{- $strip := list "npm:@mem0/pi-agent-plugin" "npm:billion-context" "npm:pi-multi-pass" -}}
 {{- /* Impression is developed on these machines: where its checkout exists,
        pi loads it in place of the npm package, and without one the npm
        package comes back. Only one may load, since both register the
@@ -35,7 +38,7 @@
 {{- /* Every machine gets the same plugins. Packages a machine adds itself
        (local paths, experiments) stay; uninstall one everywhere by moving
        it to the strip list above. */ -}}
-{{- range list "npm:@gotgenes/pi-anthropic-auth" "npm:pi-multi-pass" "npm:pi-notify" "git:github.com/aglowinthefield/pi-job-progress" $imp "npm:pi-subagents" "git:github.com/johnlindquist/pi-emphasis" "git:github.com/aglowinthefield/pi-open-pr" "npm:pi-intercom" "npm:pi-vim" }}{{ if not (or (has . $keep) (has . $strip)) }}{{ $keep = append $keep . }}{{ end }}{{ end -}}
+{{- range list "npm:@gotgenes/pi-anthropic-auth" "git:github.com/aglowinthefield/pi-multi-pass@session-start-balance" "npm:pi-notify" "git:github.com/aglowinthefield/pi-job-progress" $imp "npm:pi-subagents" "git:github.com/johnlindquist/pi-emphasis" "git:github.com/aglowinthefield/pi-open-pr" "npm:pi-intercom" "npm:pi-vim" }}{{ if not (or (has . $keep) (has . $strip)) }}{{ $keep = append $keep . }}{{ end }}{{ end -}}
 {{- $s = setValueAtPath "packages" $keep $s -}}
 {{- /* Editor validation and completion, and a key reference for readers. */ -}}
 {{- $s = setValueAtPath "$schema" "https://pi.dev/schemas/settings.schema.json" $s -}}
