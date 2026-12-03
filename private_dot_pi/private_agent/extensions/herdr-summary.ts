@@ -127,20 +127,28 @@ export default function (pi: ExtensionAPI) {
     if (mode === "model") {
       const modelName = process.env.PI_HERDR_SUMMARY_MODEL || defaultModel;
       const slash = modelName.indexOf("/");
-      const model = ctx.modelRegistry.find(modelName.slice(0, slash), modelName.slice(slash + 1));
-      if (model && ctx.modelRegistry.hasConfiguredAuth(model)) {
+      const provider = modelName.slice(0, slash), id = modelName.slice(slash + 1);
+      // The named provider first, then the same model on any other provider (a pool member such as
+      // anthropic-2), so one account running out of quota doesn't leave every new tab unnamed.
+      const models = ctx.modelRegistry.getAll()
+        .filter((model) => model.id === id && ctx.modelRegistry.hasConfiguredAuth(model))
+        .sort((a, b) => Number(b.provider === provider) - Number(a.provider === provider));
+      let named = false;
+      for (const model of models) {
         try {
           const response = await ctx.modelRegistry.complete(model, {
             systemPrompt,
             messages: [{ role: "user", content: [{ type: "text", text: `Previous title: ${fresh ? "" : prior}\nUser: ${currentPrompt}\nAssistant: ${latestAnswer(ctx)}` }], timestamp: Date.now() }],
           }, { maxTokens: 48 });
-          if (response.stopReason === "stop") title = modelLabel(lastLine(response.content.filter((part) => part.type === "text").map((part) => part.text).join("\n"))) || title;
+          const answer = response.stopReason === "stop" && modelLabel(lastLine(response.content.filter((part) => part.type === "text").map((part) => part.text).join("\n")));
+          if (answer) { title = answer; named = true; break; }
         } catch (error) {
-          console.error(`pi-herdr-summary: model call failed: ${String(error)}`);
+          console.error(`pi-herdr-summary: ${model.provider}/${model.id} failed: ${String(error)}`);
         }
-      } else {
-        console.error(`pi-herdr-summary: model unavailable: ${modelName}; keeping previous title`);
       }
+      if (!models.length) console.error(`pi-herdr-summary: no provider with auth has ${id}`);
+      // With no model to ask, a new session still gets a title from its prompt rather than none.
+      if (!named && !title) title = label(currentPrompt);
     }
     await publishTitle(ctx, title);
   }
