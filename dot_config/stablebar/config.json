@@ -110,7 +110,7 @@
   ],
   "widgetOverrides": {
     "now-playing": {
-      "position": "center"
+      "position": "notchLeft"
     },
     "weather": {
       "position": "right",
