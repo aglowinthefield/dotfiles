@@ -29,7 +29,8 @@ Pi reads this file. `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` are symlinks 
 - Stacked PRs are fine. A dependent PR may branch from and target its parent PR's branch; don't wait for the parent to merge just to avoid stacking.
 
 ## Less code
-- Prefer the change that leaves less code to maintain: reuse an existing seam, delete dead or superseded paths, and justify every new file, abstraction, option, or dependency. A diff that removes more than it adds is a good sign. "Less" means fewer concepts to maintain, not line-count golf or cramming logic into one place.
+- Prefer the change that leaves less code to maintain: reuse an existing seam, delete dead or superseded paths, and justify every new file, abstraction, or option. A diff that removes more than it adds is a good sign. "Less" means fewer concepts to maintain, not line-count golf or cramming logic into one place.
+- For dependencies, follow the dependency principle in `PHILOSOPHY.md`: a vetted package for real work beats writing it yourself.
 - Don't add speculative generality: no config knobs, extension points, or modes the task doesn't need.
 
 ## Shell
