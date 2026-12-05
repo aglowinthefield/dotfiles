@@ -7,7 +7,8 @@
     "offset": 0,
     "keepWindowsClear": true,
     "keepNotificationsClear": true,
-    "menuBarRevealDelay": 3000
+    "menuBarRevealDelay": 3000,
+    "appearance": null
   },
   "widgets": [
     {
@@ -18,7 +19,9 @@
     {
       "id": "app-menu",
       "type": "appMenu",
-      "position": "left"
+      "position": "left",
+      "displayMode": "name",
+      "expandOnHover": true
     },
     {
       "id": "sound",
@@ -75,6 +78,33 @@
         ],
         "type": "row"
       }
+    },
+    {
+      "details": true,
+      "id": "widget-9a1a29b5",
+      "position": "right",
+      "style": {
+        "states": {
+          "critical": {
+            "accent": "@token.critical",
+            "foreground": "@token.critical"
+          },
+          "warning": {
+            "accent": "@token.warning",
+            "foreground": "@token.warning"
+          }
+        }
+      },
+      "type": "system"
+    },
+    {
+      "id": "widget-036dae30",
+      "position": "right",
+      "type": "workspaces",
+      "display": [
+        "monitor",
+        "vertical"
+      ]
     }
   ],
   "packages": [
@@ -91,22 +121,42 @@
       "enabled": true,
       "id": "weather",
       "settings": {
-        "location": "12561",
-        "units": "metric"
+        "location": "",
+        "units": "imperial"
       },
       "version": "1.0.3"
+    },
+    {
+      "enabled": true,
+      "id": "ai-usage",
+      "settings": {
+        "antigravity": "Session and week",
+        "antigravityModels": "Gemini",
+        "claude": "Week",
+        "claudeAccounts": "Legacy=~/.claude-legacy",
+        "codex": "Session and week",
+        "layout": "Stacked",
+        "meters": "Hide",
+        "percentages": "Show",
+        "percentagesShow": "What's left",
+        "resetTimes": "Hide",
+        "updates": "Every 5 minutes"
+      },
+      "version": "1.5.1"
     }
   ],
   "widgetOrder": [
     "apple",
     "app-menu",
     "now-playing",
+    "widget-9a1a29b5",
     "weather",
     "sound",
     "battery",
     "clock",
     "menu-bar-items",
-    "quick-toggles"
+    "quick-toggles",
+    "ai-usage"
   ],
   "widgetOverrides": {
     "now-playing": {
@@ -115,9 +165,28 @@
     "weather": {
       "position": "right",
       "display": [
+        "builtIn",
         "monitor",
         "vertical"
       ]
+    },
+    "ai-usage": {
+      "enabled": true,
+      "position": "right"
     }
-  }
+  },
+  "profiles": [
+    {
+      "configuration": {
+        "bar": {
+          "followsWallpaper": false
+        }
+      },
+      "name": "Slim edits",
+      "when": {
+        "theme": "slim"
+      }
+    }
+  ],
+  "workspaceSource": "spaces"
 }

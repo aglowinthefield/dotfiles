@@ -22,9 +22,10 @@
 - `layout` and `popup.layout` compose fields and containers; colors use hex with alpha last, measurements use points, and icons use SF Symbols.
 
 ## Widget architecture
-- Seven local built-ins cover Apple/app menus, audio, menu-bar items, quick toggles, battery, and clock.
+- Nine local built-ins cover Apple/app menus, audio, menu-bar items, quick toggles, battery, clock, system stats, and workspaces (from Spaces).
 - `packages/now-playing/2.0.0` uses the native `nowPlaying` provider; its Compact template width is 160, with a center override.
 - `packages/weather/1.0.3` uses `scripts/weather.sh`, location 12561, metric units, and a right-side monitor/vertical display filter.
+- `packages/ai-usage/1.5.1` shows Claude (week only, plus the `~/.claude-legacy` account) and Codex limits. It caches responses in `ai-usage-*.json` beside `config.json`; those hold account IDs and email, so they stay out of this public source.
 - Package manifests name their entry, settings, and allowed hosts; `.source.json` records Store provenance.
 - Keep installed package contents intact; put local customization in root settings or overrides.
 - For new custom widgets, keep one small JSON module and executable script per concern under `widgets/`; register JSON modules through `includes`.
