@@ -133,7 +133,7 @@
         "antigravity": "Session and week",
         "antigravityModels": "Gemini",
         "claude": "Week",
-        "claudeAccounts": "Legacy=~/.claude-legacy",
+        "claudeAccounts": "~/.claude-legacy",
         "codex": "Session and week",
         "layout": "Stacked",
         "meters": "Hide",
