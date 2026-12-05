@@ -23,11 +23,10 @@
 
 ## Widget architecture
 - Nine local built-ins cover Apple/app menus, audio, menu-bar items, quick toggles, battery, clock, system stats, and workspaces (from Spaces).
-- `packages/now-playing/2.0.0` uses the native `nowPlaying` provider; its Compact template width is 160, with a center override.
-- `packages/weather/1.0.3` uses `scripts/weather.sh`, location 12561, metric units, and a right-side monitor/vertical display filter.
-- `packages/ai-usage/1.5.1` shows Claude (week only, plus the `~/.claude-legacy` account) and Codex limits. It caches responses in `ai-usage-*.json` beside `config.json`; those hold account IDs and email, so they stay out of this public source.
-- Package manifests name their entry, settings, and allowed hosts; `.source.json` records Store provenance.
-- Keep installed package contents intact; put local customization in root settings or overrides.
+- Store packages are upstream code, so this source keeps none of their files: `config.json` pins each package's ID, version and settings, and StableBar installs the files into `packages/`. On a new machine, run `StableBar --install-package <id>` for each entry in `packages`.
+- Installed: `now-playing` (Compact template, center override), `weather` (location 12561, metric, right side on monitor/vertical displays), `ai-usage` (Claude week only, plus the `~/.claude-legacy` account, and Codex).
+- `ai-usage` caches responses in `ai-usage-*.json` beside `config.json`; those hold account IDs and email, so they stay out of this public source.
+- Never edit installed package files; put local customization in root settings or overrides.
 - For new custom widgets, keep one small JSON module and executable script per concern under `widgets/`; register JSON modules through `includes`.
 - In chezmoi source, executable scripts use the `executable_` filename prefix, which is removed in the target.
 - Prefer native providers and built-in tools; share templates only when properties actually repeat.
@@ -41,12 +40,11 @@
 - Use explicit positive `timeout` and conservative `interval` seconds; `interval: null` means startup plus events/actions.
 - Commands must terminate; do not spawn daemons, tight loops, or background children.
 - Bound network time below the widget timeout and use HTTPS to fixed, reviewed hosts; validate and encode user-supplied URL components.
-- Existing weather polls every 1800 seconds, with a 12-second curl limit and 15-second widget timeout.
 - A failed command preserves previous output with a warning; check failure behavior before adding a script.
 
 ## Validation and application
-1. From this source directory, run `/Applications/StableBar.app/Contents/MacOS/StableBar --validate config.json`. It composes packages/includes without executing scripts.
-2. Run `/bin/sh -n packages/weather/1.0.3/scripts/executable_weather.sh`; syntax-check any new script with its declared interpreter.
+1. Validate the source `config.json` against the installed packages: copy it into a `mktemp -d` directory beside a `packages` symlink to `~/.config/stablebar/packages`, then run `/Applications/StableBar.app/Contents/MacOS/StableBar --validate` on the copy. It composes packages and includes without running scripts.
+2. Syntax-check any new script under `widgets/` with its declared interpreter.
 3. From the worktree root, run `chezmoi --source . status ~/.config/stablebar` and `chezmoi --source . diff --recursive ~/.config/stablebar`; inspect every removal.
 4. Apply only this target with `chezmoi --source . apply ~/.config/stablebar`, then validate `~/.config/stablebar/config.json` with the same binary.
 5. Compare the bar, widget positions, display filters, clock, menus, media controls, and weather popup before accepting a behavior change.
