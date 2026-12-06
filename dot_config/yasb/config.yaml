@@ -41,7 +41,6 @@ bars:
       - lines
       - komorebi_workspaces
       - lines
-      - quick_launch
       - active_window
       center:
       - clock
@@ -367,28 +366,6 @@ widgets:
         offset_left: 0
         show_layout_icon: true
         layout_icon: "\udb80\udf0c"
-  quick_launch:
-    type: "yasb.quick_launch.QuickLaunchWidget"
-    options:
-      label: "<span>\uf002</span>"
-      search_placeholder: "Search applications..."
-      max_results: 30
-      show_icons: true
-      icon_size: 32
-      popup:
-        width: 650
-        height: 400
-        blur: false
-        round_corners: true
-        round_corners_type: "normal"
-        border_color: "system"
-        dark_mode: true
-      callbacks:
-        on_left: "toggle_quick_launch"
-      keybindings:
-        - keys: "alt+space"
-          action: "toggle_quick_launch"
-          screen: "primary"
   cpu:
     type: "yasb.cpu.CpuWidget"
     options:
