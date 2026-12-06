@@ -1,0 +1,33 @@
+{{- if eq .chezmoi.os "windows" -}}
+# Topiary's Herdr pane on Windows. The Topiary server runs on mochi, which this
+# machine reaches over Tailscale, so the CLI is pointed there. The CLI needs only
+# Node and Topiary's source, so a plain clone without npm install is enough, and
+# a topiary.cmd beside npm's global shims starts it as `npm link` would.
+# Restart Herdr after the first apply so its plugins see the new variables, then
+# open the pane with Toggle Topiary from Herdr's command bar.
+$ErrorActionPreference = 'Stop'
+{{ template "scoop-path.ps1" . }}
+$env:PATH = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + $env:PATH
+
+[Environment]::SetEnvironmentVariable('TOPIARY_URL', 'mochi', 'User')
+[Environment]::SetEnvironmentVariable('TOPIARY_ALLOW_REMOTE', '1', 'User')
+
+# An existing checkout is left alone: it may hold work in progress.
+$repo = Join-Path $HOME 'code\topiary'
+if (-not (Test-Path (Join-Path $repo '.git'))) {
+    git clone --quiet https://github.com/aglowinthefield/topiary $repo
+    if ($LASTEXITCODE -ne 0) { throw "Cloning Topiary failed (exit code $LASTEXITCODE)" }
+}
+
+$npmBin = (npm prefix -g).Trim()
+Set-Content -Encoding ascii -LiteralPath (Join-Path $npmBin 'topiary.cmd') -Value "@node `"$repo\scripts\topiary.mjs`" %*"
+
+if (-not (Get-Command herdr -ErrorAction SilentlyContinue)) { exit 0 }
+if ((herdr plugin list 2>$null) -match 'topiary') {
+    Write-Output 'herdr plugin topiary already installed'
+} else {
+    Write-Output 'Linking herdr plugin topiary...'
+    herdr plugin link (Join-Path $repo 'herdr')
+    if ($LASTEXITCODE -ne 0) { throw "Linking the Topiary Herdr plugin failed (exit code $LASTEXITCODE)" }
+}
+{{- end }}
