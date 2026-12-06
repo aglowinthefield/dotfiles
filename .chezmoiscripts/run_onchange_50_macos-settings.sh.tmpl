@@ -44,8 +44,10 @@ defaults write com.apple.assistant.support "Suggestions Enabled" -bool false
 defaults write com.apple.Spotlight SiriSuggestionsEnabled -bool false
 
 # --- Disable Spotlight indexing ---
-sudo mdutil -i off / 2>/dev/null || true
-sudo mdutil -E / 2>/dev/null || true
+# Tinycast keeps its own file index, so nothing here searches through Spotlight.
+# -a covers /System/Volumes/Data, where user files live; / alone is the read-only system volume.
+sudo mdutil -a -i off 2>/dev/null || true
+sudo mdutil -a -E 2>/dev/null || true
 
 # --- Disable unnecessary background services ---
 # Use both gui/ and user/ domains for reliability on Tahoe
