@@ -16,6 +16,24 @@ defaults write NSGlobalDomain NSAutomaticWindowAnimationsEnabled -bool false
 defaults write com.apple.dock expose-animation-duration -float 0.1
 defaults write com.apple.dock launchanim -bool false
 defaults write com.apple.dock autohide-time-modifier -float 0.2
+defaults write com.apple.dock autohide-delay -float 0
+defaults write NSGlobalDomain NSWindowResizeTime -float 0.001
+defaults write NSGlobalDomain QLPanelAnimationDuration -float 0
+defaults write com.apple.finder DisableAllAnimations -bool true
+# Newer macOS reads Reduce Motion from universalaccess, not com.apple.Accessibility
+defaults write com.apple.universalaccess reduceMotion -bool true
+
+# --- Input: fastest key repeat the Settings sliders allow (needs logout) ---
+defaults write NSGlobalDomain KeyRepeat -int 2
+defaults write NSGlobalDomain InitialKeyRepeat -int 15
+# Press-and-hold shows the accent picker instead of repeating hjkl in vim
+defaults write NSGlobalDomain ApplePressAndHoldEnabled -bool false
+defaults write NSGlobalDomain com.apple.trackpad.scaling -float 3
+
+# --- Gatekeeper: list Terminal under Developer Tools ---
+# Apps toggled on there skip the first-run notarization scan of new binaries.
+# The toggle itself (and adding kitty) is manual: TCC blocks scripting it.
+spctl developer-mode enable-terminal >/dev/null 2>&1 || true
 
 # --- Disable Siri entirely ---
 defaults write com.apple.assistant.support "Assistant Enabled" -bool false
@@ -64,7 +82,7 @@ for svc in "${SERVICES[@]}"; do
 done
 
 # Restart Dock to apply animation changes
-killall Dock 2>/dev/null || true
+killall Dock Finder 2>/dev/null || true
 
 echo "macOS settings configured. Some changes may require logout/restart to take effect."
 {{ end -}}
