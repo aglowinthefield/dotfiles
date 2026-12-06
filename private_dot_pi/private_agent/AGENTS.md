@@ -42,6 +42,9 @@ Pi reads this file. `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` are symlinks 
 - Never run `chezmoi re-add`, or `chezmoi add` on a file chezmoi already manages. A live file that differs from the source is usually stale, and `re-add` flattens `.tmpl` conditionals. A blanket sync once undid two weeks of commits.
 - Show `chezmoi diff` before any apply, and treat every removal as possible data loss.
 
+## Tool calls
+- Batch reads: when you know the next several files, ranges, greps or `gh` views, issue them as parallel tool calls in one turn, not one per turn. Every turn re-reads the whole context, and over half of agent turns were a single read.
+
 ## Codemode output
 - Emit short `text()` summaries or filtered excerpts, not raw nested tool results or large `console.log()` dumps. Preserve error messages and paths needed to act.
 - For long logs, keep the full output in a file and read only the relevant lines.
