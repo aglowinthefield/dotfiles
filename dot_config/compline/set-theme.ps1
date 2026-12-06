@@ -29,9 +29,10 @@ $css = ":root {`n" + (($palette.GetEnumerator() | Sort-Object Name | ForEach-Obj
 $utf8 = New-Object System.Text.UTF8Encoding($false)
 [IO.File]::WriteAllText($yasb, $css, $utf8)
 
-# Look keeps colors as 0-1 floats in ~/.look/config. Its custom themes can't draw
-# a light fill brighter than about 76%, so light mode uses the built-in Kindle
-# preset (warm paper, near-black ink), which lands on Lauds' background.
+# Look keeps colors as 0-1 floats in ~/.look/config. It draws the tint at about
+# 76% brightness when ui_tint_opacity is 1, which is invisible on a dark fill but
+# turns a light one grey. Values above 1 are accepted and brighten the fill, so
+# light mode uses 50 to land within a few levels of Lauds' background.
 function ToFloats([string]$hex) {
     $n = [Convert]::ToInt32($hex.TrimStart('#'), 16)
     @((($n -shr 16) -band 255), (($n -shr 8) -band 255), ($n -band 255)) | ForEach-Object { [math]::Round($_ / 255, 3) }
@@ -39,14 +40,12 @@ function ToFloats([string]$hex) {
 $bg = ToFloats $palette.background
 $fg = ToFloats $palette.text
 $bd = ToFloats $palette.border
-$look = @{ ui_theme = 'kindle' }
-if ($Mode -eq 'dark') {
-    $look = @{
-        ui_theme = 'custom'
-        ui_tint_red = $bg[0]; ui_tint_green = $bg[1]; ui_tint_blue = $bg[2]
-        ui_font_red = $fg[0]; ui_font_green = $fg[1]; ui_font_blue = $fg[2]
-        ui_border_red = $bd[0]; ui_border_green = $bd[1]; ui_border_blue = $bd[2]
-    }
+$look = @{
+    ui_theme = 'custom'
+    ui_tint_opacity = if ($Mode -eq 'light') { 50 } else { 1.0 }
+    ui_tint_red = $bg[0]; ui_tint_green = $bg[1]; ui_tint_blue = $bg[2]
+    ui_font_red = $fg[0]; ui_font_green = $fg[1]; ui_font_blue = $fg[2]
+    ui_border_red = $bd[0]; ui_border_green = $bd[1]; ui_border_blue = $bd[2]
 }
 $config = Join-Path $env:USERPROFILE '.look\config'
 if (Test-Path $config) {
