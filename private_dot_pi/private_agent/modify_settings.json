@@ -65,9 +65,15 @@
        cache warming and compaction cost. Seeded. */ -}}
 {{- range list "cacheMisses" "cacheWarming" "compactionCosts" }}{{ if not (hasKey (get $s "notices" | default dict) .) }}{{ $s = setValueAtPath (printf "notices.%s" .) true $s }}{{ end }}{{ end -}}
 {{- /* Compaction: 1M-context models would otherwise compact at ~984k, re-reading
-       a huge cache every turn and diluting early instructions. Start at ~400k
-       and keep more recent history verbatim. 272k models keep the defaults. */ -}}
-{{- if not (hasKey (get $s "compaction" | default dict) "modelOverrides") }}{{ $o := dict "reserveTokens" 600000 "keepRecentTokens" 40000 }}{{ $s = setValueAtPath "compaction.modelOverrides" (dict "anthropic/claude-opus-5-5" $o "anthropic/claude-sonnet-5-5" $o "anthropic/claude-fable-5-2" $o "moonshotai/kimi-k3.1-pro" $o) $s }}{{ end -}}
+       a huge cache every turn and diluting early instructions. Compact at ~200k
+       (turns past 200k were half of all spend) and keep 40k of recent history
+       verbatim. Overrides are keyed by provider, so each pi-multi-pass pool
+       member (anthropic-2, ...) needs its own key; without one, a session that
+       fails over to it falls back to ~984k. 272k models keep the defaults. */ -}}
+{{- $o := dict "reserveTokens" 800000 "keepRecentTokens" 40000 -}}
+{{- $co := dict "moonshotai/kimi-k3.1-pro" $o -}}
+{{- range list "anthropic" "anthropic-2" }}{{ $p := . }}{{ range list "claude-opus-5-5" "claude-sonnet-5-5" "claude-fable-5-2" }}{{ $co = set $co (printf "%s/%s" $p .) $o }}{{ end }}{{ end -}}
+{{- $s = setValueAtPath "compaction.modelOverrides" $co $s -}}
 {{- /* Terminal: busy state in the Ghostty tab, room for ~50 skills in
        autocomplete, /tree lists only user messages, short changelogs across
        a dozen packages. Seeded. */ -}}
