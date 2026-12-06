@@ -42,11 +42,6 @@ $scoopPackages = @(
 {{ range .packages.windows.scoop -}}
     '{{ . }}'
 {{ end -}}
-{{ if dig "windowsDesktop" false . -}}
-{{ range .packages.windows.desktop_scoop -}}
-    '{{ . }}'
-{{ end -}}
-{{ end -}}
 {{ if dig "windowsExtraApps" false . -}}
 {{ range .packages.windows.extra_scoop -}}
     '{{ . }}'
@@ -69,6 +64,11 @@ foreach ($package in $scoopPackages) {
 $wingetPackages = @(
 {{ range .packages.windows.winget -}}
     '{{ . }}'
+{{ end -}}
+{{ if dig "windowsDesktop" false . -}}
+{{ range .packages.windows.desktop_winget -}}
+    '{{ . }}'
+{{ end -}}
 {{ end -}}
 {{ if dig "windowsExtraApps" false . -}}
 {{ range .packages.windows.extra_winget -}}

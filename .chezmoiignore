@@ -3,11 +3,10 @@
 {{- if ne .chezmoi.os "windows" }}
 Documents/PowerShell
 AppData
-# komorebi + whkd are Windows-only. The bare `komorebi.json` only ever
-# matched ~/komorebi.json, so the real one kept applying to macOS/Linux.
+# komorebi + whkd are Windows-only. Ignore the whole folder: a bare
+# `komorebi.json` only ever matched ~/komorebi.json.
 .config/whkd
-.config/komorebi/komorebi.json
-komorebi.json
+.config/komorebi
 # yasb is a Windows status bar and sysupdate.ps1 is a PowerShell script;
 # neither does anything here. Note the path must be the full target path
 # relative to $HOME — a bare `sysupdate.ps1` would only match ~/sysupdate.ps1.

@@ -1,12 +1,18 @@
 {{- if and (eq .chezmoi.os "windows") (dig "windowsDesktop" false .) -}}
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
-{{ template "scoop-path.ps1" . }}
+# WinGet may have installed the packages earlier in this apply.
+$env:PATH = [Environment]::GetEnvironmentVariable('PATH', 'Machine') + ';' + [Environment]::GetEnvironmentVariable('PATH', 'User')
 
-# Packages and whkd configuration must be installed before registering autostart.
-komorebic enable-autostart --whkd
+# Packages, configs and WHKD_CONFIG_HOME must exist before registering autostart.
+# whkd and YASB find their configs under ~/.config; komorebi needs the path.
+komorebic enable-autostart --config "$env:USERPROFILE\.config\komorebi\komorebi.json" --whkd
 if ($LASTEXITCODE -ne 0) {
     throw "komorebic enable-autostart failed (exit code $LASTEXITCODE)"
 }
-Write-Host "Komorebi autostart enabled."
+yasbc enable-autostart
+if ($LASTEXITCODE -ne 0) {
+    throw "yasbc enable-autostart failed (exit code $LASTEXITCODE)"
+}
+Write-Host "Komorebi, whkd and YASB autostart enabled."
 {{- end -}}

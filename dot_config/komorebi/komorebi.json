@@ -1,70 +1,104 @@
 {
-  "$schema": "https://raw.githubusercontent.com/LGUG2Z/komorebi/v0.1.40/schema.json",
-  "app_specific_configuration_path": "$Env:KOMOREBI_CONFIG_HOME/applications.json",
-  "window_hiding_behaviour": "Cloak",
-  "cross_monitor_move_behaviour": "Insert",
-  "default_workspace_padding": 20,
-  "default_container_padding": 20,
+  "$schema": "https://raw.githubusercontent.com/LGUG2Z/komorebi/v0.1.41/schema.json",
+  "app_specific_configuration_path": "$Env:USERPROFILE/.config/komorebi/applications.json",
+  "default_workspace_padding": 16,
+  "default_container_padding": 12,
+  "mouse_follows_focus": false,
   "border": true,
-  "border_width": 2,
+  "border_implementation": "Windows",
+  "border_width": 1,
   "border_offset": -1,
-  "theme": {
-    "palette": "Base16",
-    "name": "Ashes",
-    "unfocused_border": "Base03",
-    "bar_accent": "Base0D"
+  "border_colours": {
+    "single": "#7088AA",
+    "stack": "#7088AA",
+    "monocle": "#7088AA",
+    "floating": "#7088AA",
+    "unfocused": "#57616E"
   },
-  "manage_rules": [
+  "animation": {
+    "enabled": true,
+    "duration": 100,
+    "style": "EaseOutCubic",
+    "fps": 240
+  },
+  "transparency": true,
+  "transparency_alpha": 190,
+  "ignore_rules": [
     {
       "kind": "Exe",
-      "id": "SharpVaMTools-GUI.exe",
+      "id": "steam.exe",
       "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "steamwebhelper.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "Battle.net.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "Battle.net Launcher.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "XboxPcApp.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "GameBar.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "GameBarFTServer.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Exe",
+      "id": "yasb.exe",
+      "matching_strategy": "Equals"
+    },
+    {
+      "kind": "Path",
+      "id": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\",
+      "matching_strategy": "StartsWith"
+    },
+    {
+      "kind": "Path",
+      "id": "D:\\SteamLibrary\\steamapps\\common\\",
+      "matching_strategy": "StartsWith"
+    },
+    {
+      "kind": "Path",
+      "id": "C:\\Program Files (x86)\\World of Warcraft\\",
+      "matching_strategy": "StartsWith"
+    },
+    {
+      "kind": "Path",
+      "id": "D:\\Games\\",
+      "matching_strategy": "StartsWith"
     }
-  ],
-  "ignore_rules": [
-    [
-      {
-        "kind": "Exe",
-        "id": "ModOrganizer.exe",
-        "matching_strategy": "Equals"
-      },
-      {
-        "kind": "Title",
-        "id": "Skyrim Special Edition",
-        "matching_strategy": "DoesNotContain"
-      }
-    ],
-    [
-      {
-        "kind": "Exe",
-        "id": "xEdit64.exe",
-        "matching_strategy": "Equals"
-      },
-      {
-        "kind": "Title",
-        "id": "SSEEdit",
-        "matching_strategy": "DoesNotContain"
-      }
-    ]
   ],
   "monitors": [
     {
       "workspaces": [
         {
-          "name": "I",
+          "name": "Work",
           "layout": "BSP"
         },
         {
-          "name": "II",
-          "layout": "BSP"
+          "name": "Read",
+          "layout": "Columns"
         },
         {
-          "name": "III",
-          "layout": "BSP"
-        },
-        {
-          "name": "IV",
-          "layout": "BSP"
+          "name": "Chat",
+          "layout": "VerticalStack"
         }
       ]
     }

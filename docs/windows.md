@@ -29,8 +29,9 @@ assets live under `~/.local/share/terminal-palettes`; Ghostty tooling remains.
 
 Optional bundles:
 
-- `windowsDesktop`: komorebi, whkd, and yasb packages and configs, komorebi
-  long-path setup and autostart, and the WHKD_CONFIG_HOME environment variable.
+- `windowsDesktop`: komorebi, whkd, and yasb (WinGet packages and configs),
+  komorebi long-path setup, sign-in autostart for all three, and the
+  WHKD_CONFIG_HOME environment variable. See [Tiling desktop](#tiling-desktop).
 - `windowsExtraApps`: the remaining Scoop and winget apps, including Blender,
   Adobe Creative Cloud, Docker, Steam, VirtualBox, and Visual Studio.
 - `windowsExtraFonts`: the existing full Nerd Font collection.
@@ -53,6 +54,41 @@ and the currently Unix-only reviewr plugin configuration/keybinding. Agent
 hooks invoke Python directly with a machine-specific absolute script path.
 Claude and Codex hook settings are seeded only when absent (`create_` files),
 so existing local hook settings are preserved and need updating separately.
+
+## Tiling desktop
+
+komorebi tiles windows, whkd sends it shortcuts, and YASB shows the workspaces
+in a bar at the top. Explorer and the Windows taskbar stay in place.
+
+| Shortcut | Action |
+| --- | --- |
+| Alt+H/J/K/L | Focus left/down/up/right |
+| Alt+Shift+H/J/K/L | Move the focused tile |
+| Ctrl+Alt+H/J/K/L | Grow the focused tile toward that side |
+| Ctrl+Alt+Shift+H/J/K/L | Shrink the focused tile from the opposite side |
+| Alt+1/2/3 | Switch to Work/Read/Chat |
+| Alt+Shift+1/2/3 | Send a window to Work/Read/Chat |
+| Alt+F | Toggle floating |
+| Alt+M | Toggle monocle |
+| Alt+R | Retile |
+| Alt+E | Open rustyfiles |
+| Alt+Shift+P | Pause or resume shortcuts |
+
+- `~/.config/komorebi/komorebi.json` holds layouts, gaps, borders, animation
+  and app rules. Apply an edit to the running komorebi with
+  `komorebic replace-configuration <path>`. It keeps the running value of any
+  key the file leaves out, so write reverted values out instead of deleting them.
+- `~/.config/whkd/whkdrc` holds the shortcuts. Restart whkd to apply them.
+  Keep the table above in step with it.
+- `~/.config/yasb/` holds the bar. YASB reloads its YAML and CSS on its own.
+- `applications.json` is a pinned copy of the community
+  [application-specific configuration](https://github.com/LGUG2Z/komorebi-application-specific-configuration).
+  Refresh it with `komorebic fetch-asc`, copy the fetched file over it, and
+  review the diff. Put this machine's rules in `komorebi.json`: match an exact
+  process with `Exe` + `Equals`, and a game library with `Path` + `StartsWith`
+  ending in a backslash.
+- After an upgrade, run `komorebic check --komorebi-config ~/.config/komorebi/komorebi.json`.
+  To stop everything, run `yasbc stop` and `komorebic stop --whkd`.
 
 ## Review and apply
 
