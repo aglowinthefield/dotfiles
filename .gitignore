@@ -1,2 +1,4 @@
 .worktrees/
 dot_config/yasb/yasb.log
+dot_config/yasb/yasb_colors.css
+dot_config/yasb/cache/
