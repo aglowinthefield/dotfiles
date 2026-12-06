@@ -47,7 +47,28 @@ $yaml = $yaml -replace '(?ms)(^Updater:.*?^  Enabled: )\w+', '${1}false'
 $yaml = $yaml -replace '(?m)^(  OnAutoThemeSwitching: )\w+', '${1}false'
 Set-Content -Path $config -Value $yaml -NoNewline -Encoding utf8NoBOM
 
+{{ if dig "windowsDesktop" false . -}}
+# The desktop bundle's launcher and bar follow the same switch: Auto Dark Mode
+# runs set-theme.ps1 with light or dark (Compline and Lauds palettes).
+$themeScript = Join-Path $env:USERPROFILE '.config\compline\set-theme.ps1'
+$hook = @"
+Enabled: true
+Component:
+  Scripts:
+  - Name: compline-theme
+    Command: powershell
+    WorkingDirectory: $env:USERPROFILE
+    ArgsLight: [-NoProfile, -ExecutionPolicy, Bypass, -File, '$themeScript', light]
+    ArgsDark: [-NoProfile, -ExecutionPolicy, Bypass, -File, '$themeScript', dark]
+    AllowedSources: [Any]
+    TimeoutMillis: 15000
+"@
+[IO.File]::WriteAllText((Join-Path $env:APPDATA 'AutoDarkMode\scripts.yaml'), $hook, (New-Object System.Text.UTF8Encoding($false)))
+{{ end -}}
 & $shell --add-autostart | Out-Host
 & $shell --switch | Out-Host
+{{ if dig "windowsDesktop" false . -}}
+if (Test-Path $themeScript) { & powershell -NoProfile -ExecutionPolicy Bypass -File $themeScript }
+{{ end -}}
 Write-Host "Auto Dark Mode: sunrise/sunset (manual schedule $lightAt/$darkAt)."
 {{- end -}}

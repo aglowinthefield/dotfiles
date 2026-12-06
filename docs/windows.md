@@ -91,6 +91,13 @@ in a bar at the top. Explorer and the Windows taskbar stay in place.
 - Look is the launcher. Alt+Space and a tap on the Windows key both open it.
   `~/.config/autohotkey/look-winkey.ahk` does the Windows-key part and keeps
   Win+key shortcuts working. Look's own settings live in `~/.look/config`.
+- The bar and Look use the Compline palette in dark mode and Lauds in light mode
+  ([jblais493/compline](https://github.com/jblais493/compline)).
+  `~/.config/compline/set-theme.ps1 [light|dark]` writes the YASB colors to
+  `~/.config/yasb/compline_colors.css` and the Look theme to `~/.look/config`.
+  The Auto Dark Mode setup script registers it, so it runs on every switch. Run
+  it with no argument to follow Windows' current theme. Look's light mode uses its
+  built-in Kindle preset, because custom themes can't draw a bright light fill.
 - After an upgrade, run `komorebic check --komorebi-config ~/.config/komorebi/komorebi.json`.
   To stop everything, run `yasbc stop` and `komorebic stop --whkd`.
 

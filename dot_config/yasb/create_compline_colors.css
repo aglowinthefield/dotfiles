@@ -1,0 +1,14 @@
+/* Seed palette (Compline dark). ~/.config/compline/set-theme.ps1 rewrites this
+   file on every light/dark switch; chezmoi only creates it when it is missing. */
+:root {
+    --accent: #b4bcc4;
+    --accentText: #1a1d21;
+    --background: #1a1d21;
+    --background2: #282c34;
+    --border: #3d424a;
+    --hover: #3d424a;
+    --mutedBG: #22262b;
+    --redFlash: #cdacac;
+    --subtext: #8b919a;
+    --text: #e0dcd4;
+}

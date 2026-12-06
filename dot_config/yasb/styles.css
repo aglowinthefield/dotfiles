@@ -1,4 +1,5 @@
 @import "yasb_colors.css";
+@import "compline_colors.css";
 
 /* Root Variables */
 :root {
@@ -162,17 +163,7 @@
     --redFlash: #e5e7eb;
     --subtext: #E5E7EB; */
 
-    /* Compline (github.com/jblais493/compline) */
-    --background: #1a1d21;
-    --background2: #282c34;
-    --accent: #b4bcc4;
-    --text: #e0dcd4;
-    --accentText: #1a1d21;
-    --hover: #3d424a;
-    --mutedBG: #22262b;
-    --border: #3d424a;
-    --redFlash: #cdacac;
-    --subtext: #8b919a;
+    /* Compline and Lauds: compline_colors.css, written by ~/.config/compline/set-theme.ps1. */
 
     /* MonochromeAccentLight*/
     /* --background: #e5e7eb;
