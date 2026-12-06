@@ -66,7 +66,7 @@
             "colorScheme": 
             {
                 "dark": "Token Dark",
-                "light": "Token Light"
+                "light": "Lauds"
             },
             "cursorShape": "vintage",
             "font": 
@@ -5424,6 +5424,29 @@
             "selectionBackground": "#37323C",
             "white": "#736E7D",
             "yellow": "#7F6F49"
+        },
+        {
+            "background": "#F0EFEB",
+            "black": "#5F5C58",
+            "blue": "#5A6B7A",
+            "brightBlack": "#7D7A75",
+            "brightBlue": "#5A6B7A",
+            "brightCyan": "#64757D",
+            "brightGreen": "#5A6B5A",
+            "brightPurple": "#8B7E52",
+            "brightRed": "#8B6666",
+            "brightWhite": "#2D2A27",
+            "brightYellow": "#8B7E52",
+            "cursorColor": "#8B7E52",
+            "cyan": "#64757D",
+            "foreground": "#1A1D21",
+            "green": "#5A6B5A",
+            "name": "Lauds",
+            "purple": "#8B7E52",
+            "red": "#8B6666",
+            "selectionBackground": "#D8D6D3",
+            "white": "#4A4D51",
+            "yellow": "#8B7E52"
         },
         {
             "background": "#FBFBFB",
