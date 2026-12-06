@@ -22,6 +22,13 @@ defaults write NSGlobalDomain QLPanelAnimationDuration -float 0
 defaults write com.apple.finder DisableAllAnimations -bool true
 # Newer macOS reads Reduce Motion from universalaccess, not com.apple.Accessibility
 defaults write com.apple.universalaccess reduceMotion -bool true
+# Solid menu bar and sidebars: WindowServer stops re-blurring what's behind them
+defaults write com.apple.universalaccess reduceTransparency -bool true
+defaults write NSGlobalDomain NSToolbarFullScreenAnimationDuration -float 0
+defaults write NSGlobalDomain NSScrollAnimationEnabled -bool false
+# Keep Spaces in a fixed order instead of most-recently-used
+defaults write com.apple.dock mru-spaces -bool false
+defaults write com.apple.dock workspaces-swoosh-animation-off -bool true
 
 # --- Input: fastest key repeat the Settings sliders allow (needs logout) ---
 defaults write NSGlobalDomain KeyRepeat -int 2
@@ -76,12 +83,19 @@ SERVICES=(
   com.apple.Maps.mapssyncd
   com.apple.Safari.PasswordBreachAgent
   com.apple.SafariBookmarksSyncAgent
+  # Third-party updaters (Zoom checks hourly)
+  us.zoom.updater
+  us.zoom.updater.login.check
 )
 CURRENT_UID=$(id -u)
 for svc in "${SERVICES[@]}"; do
   launchctl disable "gui/$CURRENT_UID/$svc" 2>/dev/null
   launchctl disable "user/$CURRENT_UID/$svc" 2>/dev/null
 done
+
+# Adobe Creative Cloud's Finder extensions keep Core Sync running at all times
+pluginkit -e ignore -i com.adobe.accmac.ACCFinderSync 2>/dev/null || true
+pluginkit -e ignore -i com.adobe.acc.anc.AdobeCreativeCloud.AdobeContextMenuExtension 2>/dev/null || true
 
 # Restart Dock to apply animation changes
 killall Dock Finder 2>/dev/null || true
