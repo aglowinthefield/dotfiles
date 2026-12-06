@@ -30,8 +30,9 @@ assets live under `~/.local/share/terminal-palettes`; Ghostty tooling remains.
 Optional bundles:
 
 - `windowsDesktop`: komorebi, whkd, and yasb (WinGet packages and configs),
-  komorebi long-path setup, sign-in autostart for all three, and the
-  WHKD_CONFIG_HOME environment variable. See [Tiling desktop](#tiling-desktop).
+  the Look launcher (Scoop) with an AutoHotkey script that opens it when you
+  tap the Windows key, komorebi long-path setup, sign-in autostart for all of
+  them, and the WHKD_CONFIG_HOME environment variable. See [Tiling desktop](#tiling-desktop).
 - `windowsExtraApps`: the remaining Scoop and winget apps, including Blender,
   Adobe Creative Cloud, Docker, Steam, VirtualBox, and Visual Studio.
 - `windowsExtraFonts`: the existing full Nerd Font collection.
@@ -87,6 +88,9 @@ in a bar at the top. Explorer and the Windows taskbar stay in place.
   review the diff. Put this machine's rules in `komorebi.json`: match an exact
   process with `Exe` + `Equals`, and a game library with `Path` + `StartsWith`
   ending in a backslash.
+- Look is the launcher. Alt+Space and a tap on the Windows key both open it.
+  `~/.config/autohotkey/look-winkey.ahk` does the Windows-key part and keeps
+  Win+key shortcuts working. Look's own settings live in `~/.look/config`.
 - After an upgrade, run `komorebic check --komorebi-config ~/.config/komorebi/komorebi.json`.
   To stop everything, run `yasbc stop` and `komorebic stop --whkd`.
 

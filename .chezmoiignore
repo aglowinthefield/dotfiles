@@ -47,6 +47,7 @@ bin
 .config/komorebi
 .config/whkd
 .config/yasb
+.config/autohotkey
 {{- end }}
 # secrets.env is loaded by config.fish, which is fish-only.
 # Ignoring it here also means Windows needs no 1Password CLI session.

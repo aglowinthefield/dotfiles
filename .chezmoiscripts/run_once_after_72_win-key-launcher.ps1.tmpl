@@ -1,0 +1,19 @@
+{{- if and (eq .chezmoi.os "windows") (dig "windowsDesktop" false .) -}}
+$ErrorActionPreference = 'Stop'
+
+# Run the Windows-key script at sign-in. The .ahk file opens with the
+# AutoHotkey v2 install from the desktop bundle.
+$script = Join-Path $env:USERPROFILE '.config\autohotkey\look-winkey.ahk'
+$link = Join-Path ([Environment]::GetFolderPath('Startup')) 'look-winkey.lnk'
+$exe = @(
+    "$env:LOCALAPPDATA\Programs\AutoHotkey\v2\AutoHotkey64.exe",
+    "$env:ProgramFiles\AutoHotkey\v2\AutoHotkey64.exe"
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $exe) { throw 'AutoHotkey v2 is not installed.' }
+
+$shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($link)
+$shortcut.TargetPath = $exe
+$shortcut.Arguments = '"' + $script + '"'
+$shortcut.Save()
+Write-Host "Windows-key launcher starts at sign-in."
+{{- end -}}

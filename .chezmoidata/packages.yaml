@@ -202,10 +202,13 @@ packages:
     # Global npm CLIs, installed with scoop's nodejs above.
     npm:
     - '@earendil-works/pi-coding-agent'
+    desktop_scoop:
+    - 'look'
     desktop_winget:
     - 'LGUG2Z.komorebi'
     - 'LGUG2Z.whkd'
     - 'AmN.yasb'
+    - 'AutoHotkey.AutoHotkey'
     extra_scoop:
     - 'blender'
     - 'bulk-crap-uninstaller'
