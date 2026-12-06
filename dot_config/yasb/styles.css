@@ -151,7 +151,7 @@
     --subtext: #4B565C; */
 
     /* MonochromeAccentDark */
-    --background: #18181b;
+    /* --background: #18181b;
     --background2: #3f3f42;
     --accent: var(--yasb-accent);
     --text: #e5e7eb;
@@ -160,7 +160,19 @@
     --mutedBG: #3f3f42;
     --border: #3f3f42;
     --redFlash: #e5e7eb;
-    --subtext: #E5E7EB;
+    --subtext: #E5E7EB; */
+
+    /* Compline (github.com/jblais493/compline) */
+    --background: #1a1d21;
+    --background2: #282c34;
+    --accent: #b4bcc4;
+    --text: #e0dcd4;
+    --accentText: #1a1d21;
+    --hover: #3d424a;
+    --mutedBG: #22262b;
+    --border: #3d424a;
+    --redFlash: #cdacac;
+    --subtext: #8b919a;
 
     /* MonochromeAccentLight*/
     /* --background: #e5e7eb;
