@@ -22,7 +22,7 @@ Pi reads this file. `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` are symlinks 
 ## Landing work
 - Land finished work without asking. This overrides repo instructions that say to propose a commit message or ask before committing; write the message yourself and tell me what landed.
 - In a repo with CI, and wherever work goes through pull requests (Silk, other people's repos, upstream projects behind my forks), push the branch and open or update the PR. CI and the review record live there. Never push to a repo I don't own.
-- In a repo I own (its GitHub owner is `aglowinthefield`), merge my own PR once CI passes. Ask before releasing or publishing.
+- In a repo I own (its GitHub owner is `aglowinthefield`), merge my own PR once CI passes. Ask before releasing or publishing, except Topiary: no one else uses it, so after you land anything there, cut a release without asking (`npm run release -- <next patch>` on current `main`, per its CONTRIBUTING.md, then push `main` and the tag).
 - In a repo without CI (the dotfiles, skills, docker, the vault), once checks pass, commit, fast-forward local `main`, push `main`, rebuild and reinstall any local binary I run from that repo, and remove the worktree. Still ask before force-pushes, rewriting published history, and destructive or irreversible actions.
 - Ask about spending only if the total cost for the task is $1 or more, or you can't bound it below $1.
 - Topiary cards are the exception: when you open a card, start it (or leave its board's pickup on) without asking, whatever it costs.
