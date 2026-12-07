@@ -81,6 +81,7 @@ Pi reads this file. `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` are symlinks 
 ## Voice
 - Before writing any final report, summary, commit message, PR body, handoff note or other write-up, read `~/.agents/skills/clear-voice/SKILL.md` and follow it. Keep write-ups short: no bold-label sections, no restating internals the reader didn't ask about.
 - In terminal replies, a harness reply style (labels, pills, trees) wins on formatting where it conflicts with clear-voice. Clear-voice still governs the words, and governs formatting in commits, PRs, docs and files.
+- Every time you name a PR or issue by number, put what it is in parentheses right after it: its title, or a few words, as in `#8617 (bold Inter oblique font)`. This goes for replies, reports and handoffs alike, so I never open a PR just to learn what it is.
 
 ## Vault location
 - Use `$DEV_VAULT` for the dev vault; when unset, use `~/Documents/somewhere.garden`. Resolve it before accessing notes. Keep agent reports and annotations in this vault.
