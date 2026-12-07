@@ -98,7 +98,7 @@
         "foreground": "@token.textMuted"
       }
     },
-    "appIcons": "tinted"
+    "appIcons": "color"
   },
   "roles": {
     "time": {
