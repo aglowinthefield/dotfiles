@@ -61,7 +61,7 @@
       "id": "clock",
       "type": "clock",
       "position": "right",
-      "format": "EEE MMM d  h:mm a",
+      "format": "MMM d  h:mm a",
       "details": true,
       "layout": {
         "children": [
