@@ -35,7 +35,7 @@ function harness(mode) {
     mode: "tui",
     sessionManager: { getBranch: () => branch },
     modelRegistry: {
-      find: () => ({ id: "gpt-4o-mini" }),
+      getAll: () => [{ provider: "anthropic", id: "claude-haiku-4-5" }, { provider: "openai", id: "gpt-4o-mini" }],
       hasConfiguredAuth: () => true,
       complete: async (_model, request, options) => {
         calls++;
@@ -105,7 +105,9 @@ test("a failed model call never publishes raw prompt text", async () => {
   h.ctx.modelRegistry.complete = async () => { throw new Error("provider unavailable"); };
   await h.handlers.get("before_agent_start")({ messageType: "user", prompt: "my password is hunter2" }, h.ctx);
   await h.handlers.get("agent_settled")({ aborted: false }, h.ctx);
-  assert.equal(readFileSync(h.log, "utf8"), "");
+  const published = readFileSync(h.log, "utf8");
+  assert.doesNotMatch(published, /hunter2/);
+  assert.match(published, /--token\nsummary=Private request\n/);
 });
 
 test("prompt mode hides credential-related prompts", async () => {
@@ -130,7 +132,7 @@ test("the default model is Claude Haiku", async () => {
   const h = harness("model");
   delete process.env.PI_HERDR_SUMMARY_MODEL;
   let asked;
-  h.ctx.modelRegistry.find = (provider, id) => { asked = `${provider}/${id}`; return { id }; };
+  h.ctx.modelRegistry.complete = async (model) => { asked = `${model.provider}/${model.id}`; return { stopReason: "stop", content: [{ type: "text", text: "Pi sidebar titles" }] }; };
   await h.handlers.get("before_agent_start")({ messageType: "user", prompt: "Give me short Pi conversation summaries" }, h.ctx);
   await h.handlers.get("agent_settled")({ aborted: false }, h.ctx);
   assert.equal(asked, "anthropic/claude-haiku-4-5");
