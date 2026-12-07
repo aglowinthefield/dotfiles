@@ -27,6 +27,7 @@
 - Store packages are upstream code, so this source keeps none of their files: `config.json` pins each package's ID, version and settings, and StableBar installs the files into `packages/`. On a new machine, run `StableBar --install-package <id>` for each entry in `packages`.
 - Installed: `now-playing` (Compact template, center override), `ai-usage` (Claude week only, plus the `~/.claude-legacy` account, and Codex).
 - `ai-usage` caches responses in `ai-usage-*.json` beside `config.json`; those hold account IDs and email, so they stay out of this public source.
+- `packages/compline/1.0.0` is the one package this source keeps: a hand-written theme (Compline by night, Lauds by day, palette from joshuablais/compline) with no Store origin. Installed versions are immutable, so change a color by adding `1.0.1` and pointing `theme.version` at it.
 - Never edit installed package files; put local customization in root settings or overrides.
 - For new custom widgets, keep one small JSON module and executable script per concern under `widgets/`; register JSON modules through `includes`.
 - In chezmoi source, executable scripts use the `executable_` filename prefix, which is removed in the target.
