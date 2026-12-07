@@ -5,6 +5,17 @@
 //
 // Pi only reports blocked for open dialogs, so the ask is held as an empty, hidden overlay that
 // takes no keys: pi reports an overlay's blocked status until it is closed.
+//
+// What this depends on. If any of these change, asks quietly go back to reading as idle:
+// - pi-emphasis (git:github.com/johnlindquist/pi-emphasis in ~/.pi/agent/settings.json). Its
+//   reply_style prompt section is what makes the model write the pills. It is added only in the
+//   TUI with a theme loaded and PI_EMPHASIS_GUIDANCE unset or not 0. The pill words "Needs you" and
+//   "Decision" are copied from its yellow list; if it renames them, update ASK below.
+// - Pi's custom-overlay `blocked` option (docs/tui.md, "Custom components"): an overlay reports
+//   blocked until done(), also while hidden.
+// - A terminal that reads OSC 7501 program status, such as the Herdr app. Pi sends it only after
+//   the terminal confirms support.
+// Side effect: while an ask is open, `hc send` refuses to type into the session without --force.
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 const ASK = /\[\[(?:Needs you|Decision)\b[^\]]*\]\]/;
