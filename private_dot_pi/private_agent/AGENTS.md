@@ -50,6 +50,7 @@ Pi reads this file. `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` are symlinks 
 - For long logs, keep the full output in a file and read only the relevant lines.
 
 ## Waiting
+- Don't block your own turn on anything that takes more than a couple of minutes (merge queues, deploys, CI, long verify runs): I can't talk to you while you block. Hand the wait to a subagent that wakes you when it finishes (standing authorization; see Subagents), or a background job with an exit file, then return control. Give the child the exact condition, a bounded wait and what to report.
 - Never wait with a fixed `sleep N`, in bash or through codemode (which has no timers). Wait on the real condition: a blocking command (`gh run watch`, `gh pr checks --watch`, `flyctl ... --wait`, `acp_delegate_wait`) or one bounded poll loop, `timeout 300 sh -c 'until <check>; do sleep 2; done'`.
 - To wait on a background job, have it write its exit code (`(cmd > log 2>&1; echo $? > /tmp/x.exit) &`) and poll for that file. Never poll `pgrep -f` inside `sh -c`: the pattern is in the wrapper's own command line, so it always matches itself and the loop runs until its timeout. Two Topiary runs lost 25 and 33 minutes this way and then hit the run timeout.
 
@@ -57,6 +58,7 @@ Pi reads this file. `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` are symlinks 
 - You may delegate without asking in these cases. This list is the standing authorization `subagents_enable` asks for.
   - Independent work that can run in parallel, such as investigating several areas or review lanes.
   - A large read-heavy or mechanical task that would fill your context, such as a wide sweep, a log trawl or a big merge. Have it return paths, lines and a short summary.
+  - A wait of more than a couple of minutes on CI, a merge queue or a deploy (see Waiting).
   - A fresh-context check of your own work: a reviewer that gets the criteria and the diff, never your reasoning.
   - A skill or role that calls for one, like Unconscious Development's Creator, Shadow and Trickster.
 - Do it yourself when the task is small or sequential, needs back-and-forth with me, or when the child would re-read most of what you already hold.
