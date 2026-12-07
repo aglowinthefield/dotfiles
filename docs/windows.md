@@ -30,9 +30,9 @@ assets live under `~/.local/share/terminal-palettes`; Ghostty tooling remains.
 Optional bundles:
 
 - `windowsDesktop`: komorebi, whkd, and yasb (WinGet packages and configs),
-  the Look launcher (Scoop) with an AutoHotkey script that opens it when you
-  tap the Windows key, komorebi long-path setup, sign-in autostart for all of
-  them, and the WHKD_CONFIG_HOME environment variable. See [Tiling desktop](#tiling-desktop).
+  the Raycast launcher (Microsoft Store) with an AutoHotkey script that opens
+  it when you tap the Windows key, komorebi long-path setup, sign-in autostart
+  for all of them, and the WHKD_CONFIG_HOME environment variable. See [Tiling desktop](#tiling-desktop).
 - `windowsExtraApps`: the remaining Scoop and winget apps, including Blender,
   Adobe Creative Cloud, Docker, Steam, VirtualBox, and Visual Studio.
 - `windowsExtraFonts`: the existing full Nerd Font collection.
@@ -88,17 +88,15 @@ in a bar at the top. Explorer and the Windows taskbar stay in place.
   review the diff. Put this machine's rules in `komorebi.json`: match an exact
   process with `Exe` + `Equals`, and a game library with `Path` + `StartsWith`
   ending in a backslash.
-- Look is the launcher. Alt+Space and a tap on the Windows key both open it.
-  `~/.config/autohotkey/look-winkey.ahk` does the Windows-key part and keeps
-  Win+key shortcuts working. Look's own settings live in `~/.look/config`.
-- The bar and Look use the Compline palette in dark mode and Lauds in light mode
+- Raycast is the launcher. Alt+Space and a tap on the Windows key both open it.
+  `~/.config/autohotkey/win-key-launcher.ahk` turns the tap into Alt+Space and
+  keeps Win+key shortcuts working, so keep Raycast's hotkey on Alt+Space.
+- The bar uses the Compline palette in dark mode and Lauds in light mode
   ([jblais493/compline](https://github.com/jblais493/compline)).
   `~/.config/compline/set-theme.ps1 [light|dark]` writes the YASB colors to
-  `~/.config/yasb/compline_colors.css` and the Look theme to `~/.look/config`.
-  The Auto Dark Mode setup script registers it, so it runs on every switch. Run
-  it with no argument to follow Windows' current theme. Look draws its tint at about
-  76% brightness, so light mode sets `ui_tint_opacity` to 50 to reach the Lauds
-  background.
+  `~/.config/yasb/compline_colors.css`. The Auto Dark Mode setup script
+  registers it, so it runs on every switch. Run it with no argument to follow
+  Windows' current theme.
 - After an upgrade, run `komorebic check --komorebi-config ~/.config/komorebi/komorebi.json`.
   To stop everything, run `yasbc stop` and `komorebic stop --whkd`.
 

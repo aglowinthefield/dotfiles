@@ -3,8 +3,8 @@ $ErrorActionPreference = 'Stop'
 
 # Run the Windows-key script at sign-in. The .ahk file opens with the
 # AutoHotkey v2 install from the desktop bundle.
-$script = Join-Path $env:USERPROFILE '.config\autohotkey\look-winkey.ahk'
-$link = Join-Path ([Environment]::GetFolderPath('Startup')) 'look-winkey.lnk'
+$script = Join-Path $env:USERPROFILE '.config\autohotkey\win-key-launcher.ahk'
+$link = Join-Path ([Environment]::GetFolderPath('Startup')) 'win-key-launcher.lnk'
 $exe = @(
     "$env:LOCALAPPDATA\Programs\AutoHotkey\v2\AutoHotkey64.exe",
     "$env:ProgramFiles\AutoHotkey\v2\AutoHotkey64.exe"
