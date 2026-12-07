@@ -4,7 +4,8 @@
     "widgets/weather.json"
   ],
   "theme": {
-    "id": "slim"
+    "id": "compline",
+    "version": "1.0.0"
   },
   "bar": {
     "offset": 0,
@@ -171,6 +172,17 @@
       "name": "Slim edits",
       "when": {
         "theme": "slim"
+      }
+    },
+    {
+      "configuration": {
+        "bar": {
+          "followsWallpaper": false
+        }
+      },
+      "name": "Compline edits",
+      "when": {
+        "theme": "compline"
       }
     }
   ],
