@@ -69,10 +69,19 @@
        (turns past 200k were half of all spend) and keep 40k of recent history
        verbatim. Overrides are keyed by provider, so each pi-multi-pass pool
        member (anthropic-2, ...) needs its own key; without one, a session that
-       fails over to it falls back to ~984k. 272k models keep the defaults. */ -}}
+       fails over to it falls back to ~984k. The members come from the live
+       multi-pass.json, since subscriptions are added in pi and
+       create_multi-pass.json only seeds it; a base with no pool there keeps
+       the list below. Keys are read with get/dig because templates fail on a
+       missing key, and a partial file should fall back, not break apply.
+       272k models keep the defaults. */ -}}
 {{- $o := dict "reserveTokens" 800000 "keepRecentTokens" 40000 -}}
-{{- $co := dict "moonshotai/kimi-k3.1-pro" $o -}}
-{{- range list "anthropic" "anthropic-2" }}{{ $p := . }}{{ range list "claude-opus-5-5" "claude-sonnet-5-5" "claude-fable-5-2" }}{{ $co = set $co (printf "%s/%s" $p .) $o }}{{ end }}{{ end -}}
+{{- $models := dict "anthropic" (list "claude-opus-5-5" "claude-sonnet-5-5" "claude-fable-5-2") "moonshotai" (list "kimi-k3.1-pro") -}}
+{{- $members := dict "anthropic" (list "anthropic" "anthropic-2") "moonshotai" (list "moonshotai") -}}
+{{- $mp := joinPath .chezmoi.homeDir ".pi/agent/multi-pass.json" -}}
+{{- if stat $mp }}{{ $pooled := dict }}{{ range dig "pools" list (include $mp | fromJson) | default list }}{{ if kindIs "map" . }}{{ $b := get . "baseProvider" | toString }}{{ $ms := get . "members" | default list }}{{ if and (hasKey $models $b) $ms }}{{ $pooled = set $pooled $b (concat (get $pooled $b | default (list $b)) $ms) }}{{ end }}{{ end }}{{ end }}{{ $members = merge $pooled $members }}{{ end -}}
+{{- $co := dict -}}
+{{- range $b, $ps := $members }}{{ range $p := $ps }}{{ range get $models $b }}{{ $co = set $co (printf "%s/%s" $p .) $o }}{{ end }}{{ end }}{{ end -}}
 {{- $s = setValueAtPath "compaction.modelOverrides" $co $s -}}
 {{- /* Terminal: busy state in the Ghostty tab, room for ~50 skills in
        autocomplete, /tree lists only user messages, short changelogs across
