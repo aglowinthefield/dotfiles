@@ -15,19 +15,23 @@
       }
     },
     "sentry": {
-      "url": "https://mcp.sentry.dev/mcp"
+      "url": "https://mcp.sentry.dev/mcp",
+      "description": "Sentry for the user's production apps: errors, issues, stack traces, traces, logs, replays, releases, monitors, alert rules and SDK setup."
     },
     "statsig": {
-      "url": "https://api.statsig.com/v1/mcp"
+      "url": "https://api.statsig.com/v1/mcp",
+      "description": "The user's Statsig project: feature gates, experiments, dynamic configs, layers, segments, metrics, reviews and logs."
     },
     "Neon": {
       "url": "https://mcp.neon.tech/mcp",
+      "description": "Silk's Neon Postgres projects, branches and databases. Write mode: never invoke a tool with `destructiveHint: true` unless the user's own message asks for that action and names its target; otherwise ask first. Always pass project_id.",
       "headers": {
         "Authorization": "!echo Bearer $(doppler secrets get NEON_API_KEY --project silk-ops --config dev_personal --plain)"
       }
     },
     "silk": {
       "url": "https://api.silk.cx/api/mcp",
+      "description": "The user's Silk: read their Taste Passport, and create link, text or image cards in their webs.",
       "oauth": {
         "clientRegistration": "cimd"
       }
