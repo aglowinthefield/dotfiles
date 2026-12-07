@@ -23,8 +23,9 @@
 
 ## Widget architecture
 - Nine local built-ins cover Apple/app menus, audio, menu-bar items, quick toggles, battery, clock, system stats, and workspaces (from Spaces).
+- `weather` is a local widget, not a package: `widgets/weather.json` plus `widgets/weather.sh` read Open-Meteo for New Paltz (imperial, right side on built-in/monitor/vertical displays). The Store package used wttr.in, which times out for hours. Change place or units in the `environment` block of `weather.json`.
 - Store packages are upstream code, so this source keeps none of their files: `config.json` pins each package's ID, version and settings, and StableBar installs the files into `packages/`. On a new machine, run `StableBar --install-package <id>` for each entry in `packages`.
-- Installed: `now-playing` (Compact template, center override), `weather` (location 12561, metric, right side on monitor/vertical displays), `ai-usage` (Claude week only, plus the `~/.claude-legacy` account, and Codex).
+- Installed: `now-playing` (Compact template, center override), `ai-usage` (Claude week only, plus the `~/.claude-legacy` account, and Codex).
 - `ai-usage` caches responses in `ai-usage-*.json` beside `config.json`; those hold account IDs and email, so they stay out of this public source.
 - Never edit installed package files; put local customization in root settings or overrides.
 - For new custom widgets, keep one small JSON module and executable script per concern under `widgets/`; register JSON modules through `includes`.

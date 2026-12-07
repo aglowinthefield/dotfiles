@@ -1,5 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/Seb-GRAF/StableBar/v0.20.0/stablebar.schema.json",
+  "includes": [
+    "widgets/weather.json"
+  ],
   "theme": {
     "id": "slim"
   },
@@ -119,15 +122,6 @@
     },
     {
       "enabled": true,
-      "id": "weather",
-      "settings": {
-        "location": "",
-        "units": "imperial"
-      },
-      "version": "1.0.3"
-    },
-    {
-      "enabled": true,
       "id": "ai-usage",
       "settings": {
         "antigravity": "Session and week",
@@ -161,14 +155,6 @@
   "widgetOverrides": {
     "now-playing": {
       "position": "notchLeft"
-    },
-    "weather": {
-      "position": "right",
-      "display": [
-        "builtIn",
-        "monitor",
-        "vertical"
-      ]
     },
     "ai-usage": {
       "enabled": true,
