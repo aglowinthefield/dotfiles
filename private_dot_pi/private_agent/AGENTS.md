@@ -25,6 +25,7 @@ Pi reads this file. `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` are symlinks 
 - In a repo I own (its GitHub owner is `aglowinthefield`), merge my own PR once CI passes. Ask before releasing or publishing.
 - In a repo without CI (the dotfiles, skills, docker, the vault), once checks pass, commit, fast-forward local `main`, push `main`, rebuild and reinstall any local binary I run from that repo, and remove the worktree. Still ask before force-pushes, rewriting published history, and destructive or irreversible actions.
 - Ask about spending only if the total cost for the task is $1 or more, or you can't bound it below $1.
+- Topiary cards are the exception: when you open a card, start it (or leave its board's pickup on) without asking, whatever it costs.
 - If `main` has moved, rebase onto it and rerun checks before landing. If a fast-forward or push fails, stop and tell me rather than merging around it.
 - Stacked PRs are fine. A dependent PR may branch from and target its parent PR's branch; don't wait for the parent to merge just to avoid stacking.
 
