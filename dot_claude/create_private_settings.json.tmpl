@@ -46,6 +46,17 @@
             "statusMessage": "PR body humanizer gate"
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": {{ if eq .chezmoi.os "windows" }}{{ printf "node \"%s/.local/bin/root-edit-guard.mjs\"" .chezmoi.homeDir | toJson }}{{ else }}"node \"$HOME/.local/bin/root-edit-guard.mjs\""{{ end }},
+            "timeout": 10,
+            "statusMessage": "Main checkout edit guard"
+          }
+        ]
       }
     ]
   }
