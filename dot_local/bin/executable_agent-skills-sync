@@ -1,10 +1,14 @@
 #!/bin/sh
 # agent-skills-sync: keep the agent skill repos current and linked on this machine.
 #
-# Each repo in REPOS is cloned to ~/code/<repo> and fast-forwarded while its
-# checkout sits on main. Every skills/<skill>/ in it is linked at
-# ~/.agents/skills/<skill>, and ~/.claude/skills/<skill> points at that link.
-# Edits made in ~/code/<repo> are live at once and go back through git.
+# Each repo in REPOS gets an install clone at ~/.local/share/agent-skills/<repo>
+# that nobody edits. Each run fast-forwards it to origin/main, links every
+# skills/<skill>/ in it at ~/.agents/skills/<skill>, and points
+# ~/.claude/skills/<skill> at that link. Agents load only what has landed on
+# main: edits in a checkout go live once they are pushed and this runs again.
+#
+# ~/code/<repo> is the checkout for editing. This script clones it when it is
+# missing and otherwise leaves it alone.
 #
 # Runs hourly (systemd timer on Linux, launchd agent on macOS) and on every
 # `chezmoi apply` that changes it. Windows does the same in sysupdate.ps1.
@@ -18,6 +22,7 @@ OWNER=aglowinthefield
 REPOS="skills clearstack"
 
 code="$HOME/code"
+install="${XDG_DATA_HOME:-$HOME/.local/share}/agent-skills"
 agents="$HOME/.agents/skills"
 claude="$HOME/.claude/skills"
 state="$HOME/.local/state/agent-skills-sync"
@@ -37,24 +42,30 @@ trap 'rmdir "$lock"' EXIT INT TERM
 # would prompt from a background job. origin stays SSH for your own pushes.
 anon() { GIT_CONFIG_GLOBAL=/dev/null git "$@"; }
 
-sync_repo() {
+# edit_clone <repo>: clone the editing checkout at ~/code/<repo> if it is missing.
+edit_clone() {
   dir="$code/$1"
+  [ -d "$dir/.git" ] && return 0
+  mkdir -p "$code"
+  anon clone --quiet "https://github.com/$OWNER/$1.git" "$dir" || { log "could not clone $1 to $dir"; return 0; }
+  git -C "$dir" remote set-url origin "git@github.com:$OWNER/$1.git"
+  log "cloned $1 to $dir for editing"
+}
+
+# sync_repo <repo>: bring the install clone to origin/main.
+sync_repo() {
+  dir="$install/$1"
   https="https://github.com/$OWNER/$1.git"
   if [ ! -d "$dir/.git" ]; then
-    mkdir -p "$code"
+    mkdir -p "$install"
     anon clone --quiet "$https" "$dir" || { log "could not clone $https"; return 1; }
-    git -C "$dir" remote set-url origin "git@github.com:$OWNER/$1.git"
-    log "cloned $1"
+    log "installed $1"
     return 0
   fi
   anon -C "$dir" fetch --quiet "$https" +refs/heads/main:refs/remotes/origin/main ||
-    { log "$1: fetch failed"; return 0; }
-  branch=$(git -C "$dir" symbolic-ref --short -q HEAD || echo "(detached)")
-  if [ "$branch" = main ]; then
-    git -C "$dir" merge --ff-only --quiet origin/main 2>/dev/null ||
-      log "$1: main has local commits or edits in the way; left as is"
-  else
-    log "$1: checkout is on $branch, not main; fetched without updating it"
+    { log "$1: fetch failed; skills stay at the last synced commit"; return 0; }
+  if [ -n "$(git -C "$dir" status --porcelain)" ] || ! git -C "$dir" merge --ff-only --quiet origin/main 2>/dev/null; then
+    log "$1: the install clone at $dir has local edits or commits, so its skills are stale. Move the work to $code/$1 and delete $dir." >&2
   fi
 }
 
@@ -73,11 +84,12 @@ link() {
 }
 
 for repo in $REPOS; do
+  edit_clone "$repo"
   sync_repo "$repo" || continue
-  for skill_dir in "$code/$repo/skills"/*/; do
+  for skill_dir in "$install/$repo/skills"/*/; do
     [ -f "${skill_dir}SKILL.md" ] || continue
     name=$(basename "$skill_dir")
-    link "$code/$repo/skills/$name" "$agents/$name"
+    link "$install/$repo/skills/$name" "$agents/$name"
     if [ -d "$HOME/.claude" ]; then
       mkdir -p "$claude"
       link "../../.agents/skills/$name" "$claude/$name"
@@ -90,7 +102,7 @@ for l in "$agents"/*; do
   [ -L "$l" ] && [ ! -e "$l" ] || continue
   for repo in $REPOS; do
     case "$(readlink "$l")" in
-      "$code/$repo/skills/"*)
+      "$install/$repo/skills/"* | "$code/$repo/skills/"*)
         name=$(basename "$l")
         rm "$l"
         [ -L "$claude/$name" ] && [ "$(readlink "$claude/$name")" = "../../.agents/skills/$name" ] && rm "$claude/$name"

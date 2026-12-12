@@ -1,8 +1,10 @@
 # agent-skills-sync.ps1 - Windows twin of ~/.local/bin/agent-skills-sync.
 #
-# Clones each repo in $Repos to ~/code/<repo>, fast-forwards it while it sits on
-# main, and links every skills\<skill>\ at ~/.agents/skills/<skill> and
-# ~/.claude/skills/<skill>. Links are directory junctions, which need neither
+# Keeps an install clone of each repo in $Repos at %LOCALAPPDATA%\agent-skills\<repo>
+# that nobody edits, fast-forwards it to origin/main, and links every
+# skills\<skill>\ at ~/.agents/skills/<skill> and ~/.claude/skills/<skill>.
+# Agents load only what has landed on main. ~/code/<repo> is the checkout for
+# editing; this script clones it when it is missing and otherwise leaves it alone. Links are directory junctions, which need neither
 # admin nor Developer Mode. A real folder already in the way is moved to
 # %LOCALAPPDATA%\agent-skills-sync\replaced, never deleted.
 #
@@ -14,6 +16,7 @@ $Owner = 'aglowinthefield'
 $Repos = @('skills', 'clearstack')
 
 $Code = Join-Path $HOME 'code'
+$Install = Join-Path $env:LOCALAPPDATA 'agent-skills'
 $Agents = Join-Path $HOME '.agents\skills'
 $Claude = Join-Path $HOME '.claude\skills'
 $State = Join-Path $env:LOCALAPPDATA 'agent-skills-sync'
@@ -22,24 +25,30 @@ function Log($msg) { Write-Output "agent-skills-sync: $msg" }
 
 New-Item -ItemType Directory -Force -Path $State, $Agents | Out-Null
 
-function Sync-Repo($name) {
+function Edit-Clone($name) {
     $dir = Join-Path $Code $name
-    $ssh = "git@github.com:$Owner/$name.git"
+    if (Test-Path (Join-Path $dir '.git')) { return }
+    New-Item -ItemType Directory -Force -Path $Code | Out-Null
+    git clone --quiet "git@github.com:$Owner/$name.git" $dir
+    if ($LASTEXITCODE -ne 0) { Log "could not clone $name to $dir" } else { Log "cloned $name to $dir for editing" }
+}
+
+function Sync-Repo($name) {
+    $dir = Join-Path $Install $name
+    $https = "https://github.com/$Owner/$name.git"
     if (-not (Test-Path (Join-Path $dir '.git'))) {
-        New-Item -ItemType Directory -Force -Path $Code | Out-Null
-        git clone --quiet $ssh $dir
-        if ($LASTEXITCODE -ne 0) { Log "could not clone $ssh"; return $false }
-        Log "cloned $name"
+        New-Item -ItemType Directory -Force -Path $Install | Out-Null
+        git clone --quiet $https $dir
+        if ($LASTEXITCODE -ne 0) { Log "could not clone $https"; return $false }
+        Log "installed $name"
         return $true
     }
     git -C $dir fetch --quiet origin main
-    if ($LASTEXITCODE -ne 0) { Log "${name}: fetch failed"; return $true }
-    $branch = git -C $dir symbolic-ref --short -q HEAD
-    if ($branch -eq 'main') {
-        git -C $dir merge --ff-only --quiet origin/main 2>$null
-        if ($LASTEXITCODE -ne 0) { Log "${name}: main has local commits or edits in the way; left as is" }
-    } else {
-        Log "${name}: checkout is on '$branch', not main; fetched without updating it"
+    if ($LASTEXITCODE -ne 0) { Log "${name}: fetch failed; skills stay at the last synced commit"; return $true }
+    $dirty = git -C $dir status --porcelain
+    if (-not $dirty) { git -C $dir merge --ff-only --quiet origin/main 2>$null }
+    if ($dirty -or $LASTEXITCODE -ne 0) {
+        Write-Warning "agent-skills-sync: the install clone at $dir has local edits or commits, so its skills are stale. Move the work to $(Join-Path $Code $name) and delete $dir."
     }
     return $true
 }
@@ -61,8 +70,9 @@ function Set-Link($target, $path) {
 }
 
 foreach ($repo in $Repos) {
+    Edit-Clone $repo
     if (-not (Sync-Repo $repo)) { continue }
-    Get-ChildItem -Directory (Join-Path $Code "$repo\skills") -EA SilentlyContinue |
+    Get-ChildItem -Directory (Join-Path $Install "$repo\skills") -EA SilentlyContinue |
         Where-Object { Test-Path (Join-Path $_.FullName 'SKILL.md') } |
         ForEach-Object {
             Set-Link $_.FullName (Join-Path $Agents $_.Name)
@@ -78,7 +88,8 @@ foreach ($dir in @($Agents, $Claude)) {
     Get-ChildItem -LiteralPath $dir -Force -EA SilentlyContinue | Where-Object { $_.LinkType } | ForEach-Object {
         $t = @($_.Target)[0]
         foreach ($repo in $Repos) {
-            if ($t -like (Join-Path $Code "$repo\skills\*") -and -not (Test-Path -LiteralPath $t)) {
+            $ours = ($t -like (Join-Path $Install "$repo\skills\*")) -or ($t -like (Join-Path $Code "$repo\skills\*"))
+            if ($ours -and -not (Test-Path -LiteralPath $t)) {
                 $_.Delete()
                 Log "removed $($_.FullName); $repo no longer has it"
             }
