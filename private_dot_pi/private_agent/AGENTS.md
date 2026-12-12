@@ -2,9 +2,6 @@
 
 Every agent harness on my machines reads this file through a symlink, so one edit changes them all. Skip sections about capabilities you don't have.
 
-## Philosophy
-- Before a design decision (a new project or module, a seam between projects, an automated loop, a schema change, a lifecycle, a service, where something runs), read `~/code/skills/philosophy/PHILOSOPHY.md`, or https://github.com/aglowinthefield/skills/blob/main/philosophy/PHILOSOPHY.md where that file doesn't exist. A `## Departures` section in a project's AGENTS.md overrides it for that project.
-
 ## Instruction layers
 - Each rule lives in the narrowest file that covers every task it applies to: this file for any repo, a repo's AGENTS.md for every task there, a repo skill or playbook for one kind of task, and a `<repo>-*-local` skill in `~/.agents/skills` for my own setup in one repo.
 - This file names no specific tool beyond git and a shell. A rule about one tool (a worktree manager, a task board, a terminal app, a dotfiles manager) goes in a skill for that tool, so it loads only where the tool exists. When a skill covers a tool you're about to use, follow it over the generic rule here.
@@ -34,7 +31,7 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 
 ## Less code
 - Prefer the change that leaves less code to maintain: reuse an existing seam, delete dead or superseded paths, and justify every new file, abstraction, or option. A diff that removes more than it adds is a good sign. "Less" means fewer concepts to maintain, not line-count golf or cramming logic into one place.
-- For dependencies, follow the dependency principle in `PHILOSOPHY.md`: a vetted package for real work beats writing it yourself.
+- For real work, use a vetted, maintained package rather than writing it yourself. A ten-line helper doesn't earn a dependency.
 - Don't add speculative generality: no config knobs, extension points, or modes the task doesn't need.
 
 ## Shell
