@@ -38,11 +38,6 @@ alias ghs "gh auth status"
 alias ghpr "gh pr view --web"
 alias ghrun "gh run list --limit 5"
 
-# Silk verification. Both are npm scripts in silk-remix, so they only resolve
-# inside that repo; elsewhere they fail loudly rather than doing something else.
-alias wt "npm run worktree:truth"
-alias tc "npm run typecheck"
-
 # Markdown. `md` is mdcat: no pager, so it composes in a pipeline and is fast
 # enough to not think about. `mdp` pages the same doc through glow, which has
 # richer colour and emits OSC-8 links that Ghostty and kitty make clickable;
