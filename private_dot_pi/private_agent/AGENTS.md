@@ -24,11 +24,10 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 - Land finished work without asking. This overrides repo instructions that say to propose a commit message or ask before committing; write the message yourself and tell me what landed.
 - Land through the repo's change path:
   - If the repo reviews changes as pull or merge requests (CI runs on them, the repo's docs say so, or it belongs to someone else), push the branch and open or update one. Checks and the review record live there. Never push to a repo I don't own.
-  - In a repo I own that uses change requests, merge my own once its checks pass.
+  - In a repo I own that uses change requests, merge my own once its checks pass and, where a reviewer ran, its verdict passes.
   - In a repo with no change requests and no automated checks, run its checks locally. Once they pass, commit, fast-forward the local main branch, push it if it has a remote, rebuild and reinstall any local binary I run from that repo, and remove the worktree.
 - Ask before releasing or publishing, unless the repo's AGENTS.md or a skill for it grants standing approval.
 - Still ask before force-pushes, rewriting published history, and destructive or irreversible actions.
-- Ask about spending only if the total cost for the task is $1 or more, or you can't bound it below $1, unless a skill for the tool grants a standing exception.
 - If main has moved, rebase onto it and rerun checks before landing. If a fast-forward or push fails, stop and tell me rather than merging around it.
 - Stacked change requests are fine. A dependent change may branch from and target its parent's branch; don't wait for the parent to land only to avoid stacking.
 
@@ -94,7 +93,8 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 
 ## Written reports
 - Reports, audits, investigations and plans that run past a short reply go in the notes directory, never `/tmp`. Scratch data (query output, logs, clones) may stay in a temporary directory made with `mktemp -d`, so it follows `$TMPDIR`, never a hardcoded `/tmp/...` path. Delete scratch clones and builds when you finish with them: `/tmp` can be a small RAM disk, and leftover clones once filled it in three days.
-- Before writing or rewriting any note, read `~/.agents/skills/vault-writing/SKILL.md` and follow it. It covers where the note goes, frontmatter and `status: needs-review`, and drawing processes, architectures and flaws as diagrams instead of describing them. Tell me the path and wait for my review before acting on it.
+- Before writing or rewriting any note, read `~/.agents/skills/vault-writing/SKILL.md` and follow it. It covers where the note goes, frontmatter and `status: needs-review`, and drawing processes, architectures and flaws as diagrams instead of describing them. Tell me the path.
+- A plan or spec waits for my approval before you build it. Findings that need action don't wait on the note. File each as an item in the project's task tracker, marked as awaiting approval (a label, a column or a section, whatever the tracker has) and linked to its section, then end the run. I approve or drop them in one pass, and any agent may pick up an approved item.
 - Delegates writing a report get the notes path and the vault-writing skill path in their task, not `/tmp`.
 
 ## Systems
