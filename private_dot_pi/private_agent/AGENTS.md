@@ -3,7 +3,7 @@
 Every agent harness on my machines reads this file through a symlink, so one edit changes them all. Skip sections about capabilities you don't have.
 
 ## Philosophy
-- Before a design decision (a new module, a seam between projects, a loop, a schema change, a test strategy, where something runs), read `~/code/skills/philosophy/PHILOSOPHY.md`, or https://github.com/aglowinthefield/skills/blob/main/philosophy/PHILOSOPHY.md where that file doesn't exist. A `## Departures` section in a project's AGENTS.md overrides it for that project.
+- Before a design decision (a new project or module, a seam between projects, an automated loop, a schema change, a lifecycle, a service, where something runs), read `~/code/skills/philosophy/PHILOSOPHY.md`, or https://github.com/aglowinthefield/skills/blob/main/philosophy/PHILOSOPHY.md where that file doesn't exist. A `## Departures` section in a project's AGENTS.md overrides it for that project.
 
 ## Instruction layers
 - Each rule lives in the narrowest file that covers every task it applies to: this file for any repo, a repo's AGENTS.md for every task there, a repo skill or playbook for one kind of task, and a `<repo>-*-local` skill in `~/.agents/skills` for my own setup in one repo.
