@@ -12,14 +12,16 @@
 // An edit is allowed when the path:
 //   - is outside any git repo, or inside a linked worktree (its .git is a file);
 //   - is inside .git, or ignored by git;
-//   - is under $DEV_VAULT (the notes directory);
+//   - is under $DEV_VAULT (the notes directory, ~/Documents/somewhere.garden when unset);
+//   - is under the temp directory, where scratch clones live;
+//   - is in a repo with no commits yet, since a worktree needs one;
 //   - is in a repo whose root holds a committed .agent-edit-in-place file, for repos that are
 //     meant to be edited in place.
 //
 // Allowed paths cost a few stat calls. Only a path about to be blocked runs git, once.
 import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -42,10 +44,25 @@ function within(p, root) {
   return p === root || p.startsWith(root.endsWith(sep) ? root : root + sep);
 }
 
+function hasCommits(top) {
+  // HEAD names a branch; the branch exists once it has a commit, as a loose ref or a packed one.
+  try {
+    const head = readFileSync(join(top, ".git", "HEAD"), "utf8").trim();
+    if (!head.startsWith("ref: ")) return true; // detached HEAD points at a commit
+    const ref = head.slice(5);
+    if (existsSync(join(top, ".git", ref))) return true;
+    const packed = readFileSync(join(top, ".git", "packed-refs"), "utf8");
+    return packed.split("\n").some((line) => line.endsWith(" " + ref));
+  } catch {
+    return false;
+  }
+}
+
 /** Return why `path` is blocked, or null if the edit is allowed. */
 export function reason(path, env = process.env) {
   const p = real(resolve(path.replace(/^~(?=$|[\\/])/, homedir())));
-  if (env.DEV_VAULT && within(p, real(resolve(env.DEV_VAULT)))) return null;
+  const vault = env.DEV_VAULT || join(homedir(), "Documents", "somewhere.garden");
+  if (within(p, real(resolve(vault))) || within(p, real(tmpdir()))) return null;
 
   let top = null;
   for (let d = p; ; d = dirname(d)) {
@@ -56,7 +73,7 @@ export function reason(path, env = process.env) {
     if (dirname(d) === d) return null; // not in a repo
   }
 
-  if (within(p, join(top, ".git")) || existsSync(join(top, MARKER))) return null;
+  if (within(p, join(top, ".git")) || existsSync(join(top, MARKER)) || !hasCommits(top)) return null;
   if (spawnSync("git", ["-C", top, "check-ignore", "-q", p]).status === 0) return null;
 
   const rel = relative(top, p);
