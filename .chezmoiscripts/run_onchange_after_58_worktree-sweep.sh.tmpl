@@ -14,14 +14,6 @@ launchctl bootout "gui/$(id -u)/cx.worktree-sweep" 2>/dev/null || true
 rm -f "$HOME/Library/LaunchAgents/cx.worktree-sweep.plist"
 {{- else }}
 systemctl --user show-environment >/dev/null 2>&1 || exit 0
-# silk-deps-seed kept a locked silk-remix worktree installed; the sweep's refresh
-# of the main checkout replaces it.
-systemctl --user disable --now silk-deps-seed.timer 2>/dev/null || true
-seed="$HOME/code/silk-remix/.worktrees/_deps-seed"
-if [ -d "$seed" ]; then
-  git -C "$HOME/code/silk-remix" worktree unlock "$seed" 2>/dev/null || true
-  git -C "$HOME/code/silk-remix" worktree remove --force "$seed"
-fi
 {{- end }}
 WORKTREE_SWEEP_ROOTS="$HOME/code:$HOME/silk" "$repo/worktree-sweep" --install-agent
 {{- end }}
