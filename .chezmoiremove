@@ -30,3 +30,8 @@
 .local/bin/silk-deps-seed
 .config/systemd/user/silk-deps-seed.service
 .config/systemd/user/silk-deps-seed.timer
+
+# The work MCP servers (Silk, Neon, Statsig, Sentry, Grafana) were dropped, and
+# with them the tracked mcp.local.json that held them. Pi never read that file;
+# the mcp.json template merged it in.
+.pi/agent/mcp.local.json

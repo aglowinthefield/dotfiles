@@ -1,10 +1,9 @@
-{{- /* The repo is public, so work servers (and anything else that should not be
-       published) live in ~/.pi/agent/mcp.local.json, or in mcp.private.json when
-       even the server's name shouldn't be public; that one is never committed.
-       Pi reads only mcp.json and has no include, so the merge happens here; a
-       local entry replaces a shared one with the same name. Pi writes exposure
-       and enabled-state changes back into mcp.json, so make those in
-       mcp.local.json or this template, or the next apply reverts them.
+{{- /* The repo is public, so servers that should not be published live in
+       ~/.pi/agent/mcp.private.json, which is never committed. Pi reads only
+       mcp.json and has no include, so the merge happens here; a private entry
+       replaces a shared one with the same name. Pi writes exposure and
+       enabled-state changes back into mcp.json, so make those in
+       mcp.private.json or this template, or the next apply reverts them.
        Give every server a one-line description. Without one, pi falls back to the
        instructions the server sends on connect, so the system prompt line flips
        whenever the server connects late or reconnects, and the next turn
@@ -33,13 +32,6 @@
       "url" "https://mcp.neon.tech/mcp"
       "description" "Impression's Neon Postgres projects, branches and databases. Write mode: never invoke a tool with `destructiveHint: true` unless the user's own message asks for that action and names its target; otherwise ask first."
       "headers" (dict "Authorization" "!echo Bearer $(security find-generic-password -s neon-impression-api-key -w)")) }}
-{{- end }}
-{{- /* mcp.local.json is tracked, so read it from the source state: the live copy
-       may not be applied yet, and chezmoi writes mcp.json first. mcp.private.json
-       is not tracked, for servers whose existence shouldn't be in a public repo,
-       so read it from home. Later files win. */ -}}
-{{- range $name, $server := (include "private_dot_pi/private_agent/private_mcp.local.json" | fromJson).mcpServers }}
-{{-   $_ := set $servers $name $server }}
 {{- end }}
 {{- $private := joinPath .chezmoi.homeDir ".pi/agent/mcp.private.json" }}
 {{- if stat $private }}

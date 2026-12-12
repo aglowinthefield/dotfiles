@@ -8,16 +8,6 @@ alias cc "claude --dangerously-skip-permissions"
 alias co "codex"
 alias cl "claude --dangerously-skip-permissions"
 
-# Silk work. Same as `cc`, but under Doppler so the session inherits
-# silk-ops/dev_personal — the Neon MCP server reads NEON_API_KEY from the
-# environment via ${NEON_API_KEY} in its Authorization header, so it only
-# authenticates when launched this way. Kept as its own alias rather than
-# shadowing `claude`: this environment also carries PGPASSWORD,
-# STRIPE_SECRET_KEY and the R2 keys, which have no business in unrelated
-# sessions.
-alias cs "doppler run --no-fallback --project silk-ops --config dev_personal -- claude --dangerously-skip-permissions"
-
-
 # Fish
 alias sf "source ~/.config/fish/config.fish"
 alias conf "vim ~/.config"
