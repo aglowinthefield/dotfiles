@@ -34,8 +34,10 @@ Conditionals are the whole design; look at `empty_dot_gitconfig.tmpl` and
 / `{{- if eq .chezmoi.hostname "mochi" }}`, with a comment saying *why* the branch
 exists, not what it does.
 
-**Do not use `chezmoi re-add` on a `.tmpl` file.** It flattens the conditionals and
-drops every comment. Merge changes into templates by hand and show the user the result.
+**Never run `chezmoi re-add`, or `chezmoi add` on a file chezmoi already manages.** A
+live file that differs from the source is usually stale, and a blanket sync once undid
+two weeks of commits. On a `.tmpl` file, `re-add` also flattens the conditionals and
+drops every comment. Merge changes into the source by hand and show the user the result.
 
 ## Secrets
 
