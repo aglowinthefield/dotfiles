@@ -1,4 +1,4 @@
-// Run ClearStack's pr-body-guard on gh commands that post a PR body or comment.
+// Run clear-voice's pr-body-guard on gh commands that post a PR body or comment.
 import { spawnSync } from 'node:child_process';
 import { homedir } from 'node:os';
 import { join } from 'node:path';

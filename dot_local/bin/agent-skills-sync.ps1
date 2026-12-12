@@ -13,7 +13,10 @@
 $ErrorActionPreference = 'Continue'
 
 $Owner = 'aglowinthefield'
-$Repos = @('skills', 'clearstack')
+$Repos = @('skills')
+# Repos whose skills this script used to install. Their links and install
+# clones are removed; their editing checkouts in ~/code are left alone.
+$Retired = @('clearstack')
 
 $Code = Join-Path $HOME 'code'
 $Install = Join-Path $env:LOCALAPPDATA 'agent-skills'
@@ -94,5 +97,23 @@ foreach ($dir in @($Agents, $Claude)) {
                 Log "removed $($_.FullName); $repo no longer has it"
             }
         }
+    }
+}
+
+# Remove what this script installed for retired repos.
+foreach ($repo in $Retired) {
+    foreach ($dir in @($Agents, $Claude)) {
+        Get-ChildItem -LiteralPath $dir -Force -EA SilentlyContinue | Where-Object { $_.LinkType } | ForEach-Object {
+            $t = @($_.Target)[0]
+            if (($t -like (Join-Path $Install "$repo\skills\*")) -or ($t -like (Join-Path $Code "$repo\skills\*"))) {
+                $_.Delete()
+                Log "removed $($_.FullName); $repo is retired"
+            }
+        }
+    }
+    $clone = Join-Path $Install $repo
+    if (Test-Path $clone) {
+        Remove-Item -Recurse -Force -LiteralPath $clone
+        Log "removed the $repo install clone"
     }
 }

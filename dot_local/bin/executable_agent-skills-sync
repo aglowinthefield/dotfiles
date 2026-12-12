@@ -19,7 +19,10 @@
 set -u
 
 OWNER=aglowinthefield
-REPOS="skills clearstack"
+REPOS="skills"
+# Repos whose skills this script used to install. Their links and install
+# clones are removed; their editing checkouts in ~/code are left alone.
+RETIRED="clearstack"
 
 code="$HOME/code"
 install="${XDG_DATA_HOME:-$HOME/.local/share}/agent-skills"
@@ -110,4 +113,23 @@ for l in "$agents"/*; do
         ;;
     esac
   done
+done
+
+# Remove what this script installed for retired repos.
+for repo in $RETIRED; do
+  for l in "$agents"/*; do
+    [ -L "$l" ] || continue
+    case "$(readlink "$l")" in
+      "$install/$repo/skills/"* | "$code/$repo/skills/"*)
+        name=$(basename "$l")
+        rm "$l"
+        [ -L "$claude/$name" ] && [ "$(readlink "$claude/$name")" = "../../.agents/skills/$name" ] && rm "$claude/$name"
+        log "removed $name; $repo is retired"
+        ;;
+    esac
+  done
+  if [ -d "$install/$repo" ]; then
+    rm -rf "${install:?}/$repo"
+    log "removed the $repo install clone"
+  fi
 done
