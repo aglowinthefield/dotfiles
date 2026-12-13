@@ -1,4 +1,0 @@
-# ~/.gitconfig_silk (managed by chezmoi) — included for work repos by ~/.gitconfig.
-# Work history is authored under this address, not the GitHub noreply default.
-[user]
-    email = tom@somewhere.garden

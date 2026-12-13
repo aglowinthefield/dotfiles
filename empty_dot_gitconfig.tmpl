@@ -1,14 +1,20 @@
 # ~/.gitconfig (managed by chezmoi)
 
 [user]
-    # Personal identity (default)
+    # One identity for every repo.
     name = aglowinthefield
-    email = 146008217+aglowinthefield@users.noreply.github.com
-    {{- if stat (joinPath .chezmoi.homeDir ".ssh/silk_agent_sign") }}
-    # Unattended agents commit here, and 1Password cannot prompt with nobody at the
-    # keyboard ("failed to fill whole buffer"). A file key registered on GitHub signs
-    # without anyone present.
-    signingkey = ~/.ssh/silk_agent_sign.pub
+    email = tom@somewhere.garden
+    {{- /* silk_agent_sign is the old name for signing_key. Drop it once no
+           machine still has it. */}}
+    {{- $fileKey := "" }}
+    {{- range list "signing_key" "silk_agent_sign" }}
+    {{- if and (not $fileKey) (stat (joinPath $.chezmoi.homeDir ".ssh" .)) }}{{ $fileKey = . }}{{ end }}
+    {{- end }}
+    {{- if $fileKey }}
+    # A machine without 1Password's agent (unattended agents, or no desktop app)
+    # signs with a file key registered on GitHub. 1Password cannot prompt with
+    # nobody at the keyboard ("failed to fill whole buffer").
+    signingkey = ~/.ssh/{{ $fileKey }}.pub
     {{- else }}
     signingkey = ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIEu7PGIiUMTrrk1KhsAUZPgRNPCfLg5sSsYlNwSo4sho
     {{- end }}
@@ -30,7 +36,7 @@
 [gpg "ssh"]
   # Verify signatures locally; without this every `%G?` / --show-signature errors out
   allowedSignersFile = ~/.ssh/allowed_signers
-  {{- if stat (joinPath .chezmoi.homeDir ".ssh/silk_agent_sign") }}
+  {{- if $fileKey }}
   program = ssh-keygen
   {{- else if eq .chezmoi.os "windows" }}
   program = "~/AppData/Local/Microsoft/WindowsApps/op-ssh-sign.exe"
@@ -58,27 +64,6 @@
     pushInsteadOf = git@github.com:
     pushInsteadOf = https://github.com/
 {{- end }}
-
-# ---- Work identity overrides below ----
-# Any repo under ~/dev/ will use ~/.gitconfig_work
-[includeIf "gitdir:~/dev/"]
-    path = ~/.gitconfig_work
-
-# ---- Personal identity restore for aglowinthefield repos ----
-# Any repo whose remote points at github.com/aglowinthefield/* uses ~/.gitconfig_personal,
-# overriding the ~/dev/ work override above. Matches both SSH and HTTPS remote URLs.
-[includeIf "hasconfig:remote.*.url:git@github.com:aglowinthefield/**"]
-    path = ~/.gitconfig_personal
-[includeIf "hasconfig:remote.*.url:https://github.com/aglowinthefield/**"]
-    path = ~/.gitconfig_personal
-
-# ---- Work identity, keyed on the remote ----
-# Keyed on the remote rather than a directory so it holds wherever a work repo
-# is cloned.
-[includeIf "hasconfig:remote.*.url:git@github.com:silkcx/**"]
-    path = ~/.gitconfig_silk
-[includeIf "hasconfig:remote.*.url:https://github.com/silkcx/**"]
-    path = ~/.gitconfig_silk
 
 [init]
     defaultBranch = main

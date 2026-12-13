@@ -57,3 +57,7 @@ AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/win-key-launcher.l
 .config/systemd/user/agent-skills-sync.service
 .config/systemd/user/agent-skills-sync.timer
 Library/LaunchAgents/com.aglowinthefield.agent-skills-sync.plist
+
+# Every repo now uses the one identity in ~/.gitconfig, so the per-remote
+# identity include is gone.
+.gitconfig_silk
