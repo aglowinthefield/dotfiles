@@ -1,0 +1,17 @@
+{{- if ne .chezmoi.os "windows" -}}
+#!/bin/sh
+# worktree-sweep and the scheduled git maintenance timers were dropped. Stop
+# them and delete their units. Neither ran on Windows.
+{{- if eq .chezmoi.os "linux" }}
+if systemctl --user show-environment >/dev/null 2>&1; then
+  systemctl --user disable --now worktree-sweep.timer git-maintenance@hourly.timer git-maintenance@daily.timer git-maintenance@weekly.timer 2>/dev/null || true
+fi
+units="$HOME/.config/systemd/user"
+rm -f "$units/worktree-sweep.service" "$units/worktree-sweep.timer" "$units"/git-maintenance@*
+systemctl --user daemon-reload 2>/dev/null || true
+{{- else if eq .chezmoi.os "darwin" }}
+launchctl bootout "gui/$(id -u)/worktree-sweep" 2>/dev/null || true
+rm -f "$HOME/Library/LaunchAgents/worktree-sweep.plist"
+{{- end }}
+rm -f "$HOME/.local/bin/worktree-sweep"
+{{- end }}

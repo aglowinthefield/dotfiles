@@ -25,8 +25,7 @@
 # agent decides how to wait.
 .pi/agent/extensions/no-sleep.ts
 
-# silk-deps-seed (Linux) kept a work monorepo worktree installed; worktree-sweep now
-# refreshes the main checkout instead (aglowinthefield/worktree-sweep).
+# silk-deps-seed (Linux) kept a work monorepo worktree installed. It was retired.
 .local/bin/silk-deps-seed
 .config/systemd/user/silk-deps-seed.service
 .config/systemd/user/silk-deps-seed.timer
