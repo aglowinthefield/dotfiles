@@ -206,7 +206,6 @@ packages:
     - 'LGUG2Z.komorebi'
     - 'LGUG2Z.whkd'
     - 'AmN.yasb'
-    - 'AutoHotkey.AutoHotkey'
     # Raycast, from the Microsoft Store.
     - '9PFXXSHC64H3'
     extra_scoop:

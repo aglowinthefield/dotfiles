@@ -40,3 +40,13 @@
 # the Codex marketplace that offered the mem0 plugin.
 .pi/agent/mem0-config.json
 .agents/plugins/marketplace.json
+
+# AutoHotkey was dropped from the Windows desktop bundle: the Windows-key
+# launcher script and the sign-in shortcut that started it.
+.config/autohotkey
+AppData/Roaming/Microsoft/Windows/Start Menu/Programs/Startup/win-key-launcher.lnk
+{{- if ne .chezmoi.os "windows" }}
+
+# Compline's set-theme.ps1 is Windows-only and was deployed everywhere by mistake.
+.config/compline
+{{- end }}

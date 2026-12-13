@@ -3,6 +3,8 @@
 {{- if ne .chezmoi.os "windows" }}
 Documents/PowerShell
 AppData
+# Compline's set-theme.ps1 recolours yasb, so it goes where yasb goes.
+.config/compline
 # komorebi + whkd are Windows-only. Ignore the whole folder: a bare
 # `komorebi.json` only ever matched ~/komorebi.json.
 .config/whkd
@@ -47,7 +49,6 @@ bin
 .config/komorebi
 .config/whkd
 .config/yasb
-.config/autohotkey
 .config/compline
 {{- end }}
 # secrets.env is loaded by config.fish, which is fish-only.

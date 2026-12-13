@@ -30,8 +30,7 @@ assets live under `~/.local/share/terminal-palettes`; Ghostty tooling remains.
 Optional bundles:
 
 - `windowsDesktop`: komorebi, whkd, and yasb (WinGet packages and configs),
-  the Raycast launcher (Microsoft Store) with an AutoHotkey script that opens
-  it when you tap the Windows key, komorebi long-path setup, sign-in autostart
+  the Raycast launcher (Microsoft Store), komorebi long-path setup, sign-in autostart
   for all of them, and the WHKD_CONFIG_HOME environment variable. See [Tiling desktop](#tiling-desktop).
 - `windowsExtraApps`: the remaining Scoop and winget apps, including Blender,
   Adobe Creative Cloud, Docker, Steam, VirtualBox, and Visual Studio.
@@ -88,9 +87,7 @@ in a bar at the top. Explorer and the Windows taskbar stay in place.
   review the diff. Put this machine's rules in `komorebi.json`: match an exact
   process with `Exe` + `Equals`, and a game library with `Path` + `StartsWith`
   ending in a backslash.
-- Raycast is the launcher. Alt+Space and a tap on the Windows key both open it.
-  `~/.config/autohotkey/win-key-launcher.ahk` turns the tap into Alt+Space and
-  keeps Win+key shortcuts working, so keep Raycast's hotkey on Alt+Space.
+- Raycast is the launcher, on Alt+Space.
 - The bar uses the Compline palette in dark mode and Lauds in light mode
   ([jblais493/compline](https://github.com/jblais493/compline)).
   `~/.config/compline/set-theme.ps1 [light|dark]` writes the YASB colors to
