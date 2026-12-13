@@ -62,7 +62,6 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 - A child that writes files gets its own worktree. Parallel writers never share one.
 - Children never take gated actions: push, merge, open change requests, post comments, deploy or spend. You audit their diff and take those actions yourself.
 - A child's report is a lead. Check its claims against source before you repeat them.
-- A child that fails with a provider policy refusal: follow the `subagent-refusals` skill.
 - Reviewers run on a different model family from the one that wrote the change. Take the exact model id from the harness's configured model list, never from memory. Pick the newest model of the other family there and run it with high thinking. If that provider is down, review on the author's family and say so in the report.
 - A review that ran before landing leaves a record that outlives the session: follow the `review-record` skill.
 
