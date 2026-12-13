@@ -82,6 +82,9 @@ if status is-interactive
 end
 
 set -g -x SYSTEMD_EDITOR vim
+# The distro's npm installs globals under /usr, which needs root. Put them in
+# ~/.local so `npm i -g` works as this user and the bins land on PATH above.
+set -gx NPM_CONFIG_PREFIX ~/.local
 # Herdr panes inherit DISPLAY=:0 and no SSH markers, so pi copies with xclip to this
 # machine's clipboard. OSC 52 sends the copy on through Herdr to the attached client.
 if set -q HC_TERMINAL_ID
