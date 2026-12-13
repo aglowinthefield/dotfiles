@@ -1,3 +1,2 @@
-# Opt out of analytics. The mem0 SDK only honours the exact string "false".
-set -gx MEM0_TELEMETRY false
+# Opt out of analytics.
 set -gx PI_TELEMETRY 0

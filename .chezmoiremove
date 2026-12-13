@@ -35,3 +35,8 @@
 # with them the tracked mcp.local.json that held them. Pi never read that file;
 # the mcp.json template merged it in.
 .pi/agent/mcp.local.json
+
+# mem0 was dropped in favour of Impression (49d9f8f): the pi plugin config and
+# the Codex marketplace that offered the mem0 plugin.
+.pi/agent/mem0-config.json
+.agents/plugins/marketplace.json
