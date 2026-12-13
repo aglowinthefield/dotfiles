@@ -20,8 +20,9 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 
 ## Landing work
 - Land finished work without asking. This overrides repo instructions that say to propose a commit message or ask before committing; write the message yourself and tell me what landed.
+- My GitHub account is `aglowinthefield`; repos under it are mine, and you may push to them directly (branches, and main where the repo has no change requests) without asking. Never push to a repo I don't own.
 - Land through the repo's change path:
-  - If the repo reviews changes as pull or merge requests (CI runs on them, the repo's docs say so, or it belongs to someone else), push the branch and open or update one. Checks and the review record live there. Never push to a repo I don't own.
+  - If the repo reviews changes as pull or merge requests (CI runs on them, the repo's docs say so, or it belongs to someone else), push the branch and open or update one. Checks and the review record live there.
   - In a repo I own that uses change requests, merge my own once its checks pass and, where a reviewer ran, its verdict passes.
   - In a repo with no change requests and no automated checks, run its checks locally. Once they pass, commit, fast-forward the local main branch, push it if it has a remote, rebuild and reinstall anything I run from that repo (a binary, or installed skills), as its AGENTS.md describes, and remove the worktree.
 - Ask before releasing or publishing, unless the repo's AGENTS.md or a skill for it grants standing approval.
