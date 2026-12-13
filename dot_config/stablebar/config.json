@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Seb-GRAF/StableBar/v0.20.0/stablebar.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Seb-GRAF/StableBar/v0.21.0/stablebar.schema.json",
   "includes": [
     "widgets/weather.json"
   ],
@@ -137,7 +137,7 @@
         "resetTimes": "Hide",
         "updates": "Every 5 minutes"
       },
-      "version": "1.5.1"
+      "version": "1.6.2"
     }
   ],
   "widgetOrder": [
