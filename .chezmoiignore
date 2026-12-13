@@ -104,6 +104,10 @@ bin/herdr-ssh-status.py
 .config/fish/functions/mochi.fish
 {{- end }}
 .config/nvim/lazy-lock.json
+{{- if dig "skipNvim" false . }}
+# This machine keeps its own Neovim config (data.skipNvim in local config).
+.config/nvim
+{{- end }}
 # herdr writes these itself and stamps each with a HERDR_INTEGRATION_VERSION it
 # bumps on update — they were already 9 (claude) and 8 (codex) at the time of
 # writing, drifting apart per agent. Managed as regular files, every

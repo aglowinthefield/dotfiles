@@ -6,6 +6,8 @@
     # Extra applications and the full Nerd Font collection are opt-in.
     windowsExtraApps = {{ dig "windowsExtraApps" false . }}
     windowsExtraFonts = {{ dig "windowsExtraFonts" false . }}
+    # Set to true to leave ~/.config/nvim alone on a machine with its own setup.
+    skipNvim = {{ dig "skipNvim" false . }}
 {{- if eq .chezmoi.os "windows" }}
 
 # chezmoi's built-in default for .ps1 is `pwsh -NoLogo -File`, which loads
