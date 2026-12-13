@@ -1,0 +1,18 @@
+{{- if eq .chezmoi.hostname "yuzu" }}
+# Landing page and metrics for yuzu, served on the tailnet. Bump a version by
+# editing its URL; the yuzu-dashboard script restarts the services after.
+[".local/bin/beszel"]
+type = "archive-file"
+url = "https://github.com/henrygd/beszel/releases/download/v0.21.2/beszel_linux_amd64.tar.gz"
+path = "beszel"
+
+[".local/bin/beszel-agent"]
+type = "archive-file"
+url = "https://github.com/henrygd/beszel/releases/download/v0.21.2/beszel-agent_linux_amd64.tar.gz"
+path = "beszel-agent"
+
+[".local/bin/glance"]
+type = "archive-file"
+url = "https://github.com/glanceapp/glance/releases/download/v0.8.8/glance-linux-amd64.tar.gz"
+path = "glance"
+{{- end }}

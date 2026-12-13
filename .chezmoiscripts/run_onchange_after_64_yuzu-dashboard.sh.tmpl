@@ -1,0 +1,53 @@
+{{- if eq .chezmoi.hostname "yuzu" -}}
+#!/bin/bash
+# Starts yuzu's landing page (Glance) and metrics (Beszel hub + agent) as user
+# services, then publishes both on the tailnet with tailscale serve:
+#   https://yuzu.<tailnet>.ts.net/       Glance
+#   https://yuzu.<tailnet>.ts.net:8443/  Beszel
+# Re-runs when a unit, the Glance config or a pinned binary version changes.
+# Units:    {{ include "dot_config/systemd/user/beszel-hub.service" | sha256sum }}
+#           {{ include "dot_config/systemd/user/beszel-agent.service" | sha256sum }}
+#           {{ include "dot_config/systemd/user/glance.service" | sha256sum }}
+# Config:   {{ include "dot_config/glance/glance.yml" | sha256sum }}
+# Binaries: {{ include ".chezmoiexternal.toml.tmpl" | sha256sum }}
+
+set -euo pipefail
+
+data="$HOME/.local/share/beszel"
+mkdir -p "$data/beszel_data" "$data/agent"
+
+# Beszel signs in whoever tailscale serve names in Tailscale-User-Login, so the
+# hub's first user must carry the tailnet login. Kept out of the public repo.
+login="$(tailscale status --json | jq -r '.User[(.Self.UserID|tostring)].LoginName')"
+if [ ! -f "$data/hub.env" ]; then
+  umask 077
+  printf 'USER_EMAIL=%s\nUSER_PASSWORD=%s\n' "$login" "$(openssl rand -hex 24)" >"$data/hub.env"
+  umask 022
+fi
+
+# The hub keeps its system list in sync with this file.
+cat >"$data/beszel_data/config.yml" <<EOF
+systems:
+  - name: yuzu
+    host: ${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/beszel/agent.sock
+    port: 0
+    users:
+      - ${login}
+EOF
+
+systemctl --user daemon-reload
+systemctl --user enable glance.service beszel-hub.service beszel-agent.service
+systemctl --user restart glance.service beszel-hub.service
+
+# The hub creates its SSH key on first start; the agent trusts its public half.
+key="$data/beszel_data/id_ed25519"
+timeout 30 sh -c "until [ -s '$key' ]; do sleep 0.5; done"
+ssh-keygen -y -f "$key" >"$key.pub"
+systemctl --user restart beszel-agent.service
+
+if ! { tailscale serve --bg --yes --https=443 http://127.0.0.1:7575 &&
+       tailscale serve --bg --yes --https=8443 http://127.0.0.1:8090; } >/dev/null; then
+  echo "tailscale serve was refused. Allow this user to manage it once, then re-run:" >&2
+  echo "  sudo tailscale set --operator=$USER" >&2
+fi
+{{- end }}

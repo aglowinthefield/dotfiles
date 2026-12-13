@@ -1,0 +1,15 @@
+[Unit]
+Description=Beszel agent: reports yuzu's metrics to the local hub
+After=beszel-hub.service
+
+[Service]
+# A unix socket instead of a TCP port: only the hub on this machine reads it.
+RuntimeDirectory=beszel
+Environment=LISTEN=%t/beszel/agent.sock
+Environment=KEY_FILE=%h/.local/share/beszel/beszel_data/id_ed25519.pub
+Environment=DATA_DIR=%h/.local/share/beszel/agent
+ExecStart=%h/.local/bin/beszel-agent
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

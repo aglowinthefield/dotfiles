@@ -19,6 +19,13 @@ AppData
 # systemd user units: only Linux has systemd.
 .config/systemd
 {{- end }}
+{{- if ne .chezmoi.hostname "yuzu" }}
+# yuzu's tailnet landing page and metrics; see run_onchange_after_64_yuzu-dashboard.
+.config/glance
+.config/systemd/user/beszel-hub.service
+.config/systemd/user/beszel-agent.service
+.config/systemd/user/glance.service
+{{- end }}
 {{- if ne .chezmoi.os "darwin" }}
 # StableBar is a macOS application.
 .config/stablebar

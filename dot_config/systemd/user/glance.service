@@ -1,0 +1,10 @@
+[Unit]
+Description=Glance: yuzu's landing page
+After=network-online.target
+
+[Service]
+ExecStart=%h/.local/bin/glance -config %h/.config/glance/glance.yml
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

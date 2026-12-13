@@ -1,0 +1,43 @@
+# yuzu's landing page, at https://yuzu.<tailnet>.ts.net/ through tailscale serve.
+# Live readings here; history and charts live in Beszel on port 8443.
+server:
+  host: 127.0.0.1
+  port: 7575
+
+pages:
+  - name: yuzu
+    hide-desktop-navigation: true
+    columns:
+      - size: small
+        widgets:
+          - type: server-stats
+            servers:
+              - type: local
+                name: yuzu
+                # Tctl is the temperature the CPU throttles on.
+                cpu-temp-sensor: k10temp_tctl
+          - type: monitor
+            title: Services
+            cache: 1m
+            sites:
+              - title: Beszel
+                url: https://yuzu.tail72fb46.ts.net:8443
+                check-url: http://127.0.0.1:8090/api/health
+                icon: si:speedtest
+
+      - size: full
+        widgets:
+          - type: bookmarks
+            groups:
+              - title: This machine
+                links:
+                  - title: Beszel charts
+                    url: https://yuzu.tail72fb46.ts.net:8443
+                  - title: Tailscale admin
+                    url: https://login.tailscale.com/admin/machines
+              - title: Silk
+                links:
+                  - title: silk-remix
+                    url: https://github.com/silkcx/silk-remix
+                  - title: Fly dashboard
+                    url: https://fly.io/dashboard
