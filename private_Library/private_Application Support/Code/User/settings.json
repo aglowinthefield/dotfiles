@@ -333,7 +333,7 @@
   "javascript.autoClosingTags": true,
   "typescript.autoClosingTags": true,
   "editor.inlayHints.enabled": "onUnlessPressed",
-  // silk-remix's .worktrees holds dozens of full checkouts; keep watchers,
+  // A monorepo's .worktrees holds dozens of full checkouts; keep watchers,
   // search and the tailwind server out of them (see the tailwindcss note in
   // lsp.lua)
   "files.watcherExclude": {

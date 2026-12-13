@@ -34,7 +34,7 @@ return {
       end
 
       -- TypeScript 7's native server (formerly tsgo) finds references across
-      -- silk-remix's packages that vtsls misses: from packages/shared, it
+      -- a monorepo's packages that vtsls misses: from packages/shared, it
       -- returned the 9 uses in apps where vtsls returned none. lspconfig's `tsc` prefers a project-local TS 7+
       -- and otherwise uses the one on PATH. vtsls stays installed as the
       -- fallback; mason-lspconfig below enables whichever one this is not.
@@ -43,7 +43,7 @@ return {
       end
 
       -- tailwindcss registers `**/` file watchers from the workspace root, and
-      -- in silk-remix that root holds ~1.2M directories (node_modules plus
+      -- in a large monorepo that root holds ~1.2M directories (node_modules plus
       -- .worktrees' 60-odd checkouts). Without inotifywait, nvim walked the
       -- tree itself and sat at 100% CPU; with it, `inotifywait --recursive`
       -- blows through fs.inotify.max_user_watches (524288), errors, and eats
@@ -66,7 +66,7 @@ return {
       })
 
       -- lspconfig only roots postgres_lsp at a postgres-language-server.jsonc,
-      -- and silk-remix has none; fall back to .git rather than adding a
+      -- and most repos have none; fall back to .git rather than adding a
       -- config file to a repo that doesn't use one.
       vim.lsp.config('postgres_lsp', {
         root_markers = { 'postgres-language-server.jsonc', '.git' },
@@ -131,7 +131,7 @@ return {
           'fish_lsp',
           'gopls',
           -- vtsls rather than ts_ls: it drives the same tsserver but handles a
-          -- large multi-project workspace better, which is what silk-remix is —
+          -- large multi-project workspace better, such as a monorepo of
           -- 6 apps and 6 packages, ~3.6k TS files, with packages/shared imported
           -- as source rather than as a built package.
           'vtsls',
@@ -142,7 +142,7 @@ return {
           'jsonls',
           'yamlls',
           -- Postgres-only (Supabase). Syntax errors and completion in .sql files
-          -- such as silk-remix's apps/web/drizzle migrations; no DB connection
+          -- such as drizzle migrations; no DB connection
           -- is configured, so it checks syntax, not schema.
           'postgres_lsp',
         },

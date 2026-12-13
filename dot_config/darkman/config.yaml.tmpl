@@ -1,6 +1,6 @@
 # darkman — the light/dark oracle for this machine.
 #
-# mochi is meant to look like the time of day *where it is*, not like whatever
+# The home server is meant to look like the time of day *where it is*, not like whatever
 # laptop I happen to be SSH'd in from. So the mode comes from this box's own
 # sunrise/sunset, and tmux's mode-2031 client theme is deliberately left
 # unwired: it tracks the far-end terminal and would fight this over theme.conf.
@@ -10,7 +10,7 @@
 # the Ghostty hook translates that mode into its corresponding Token palette.
 
 # Fixed coordinates, not geoclue. These came *from* a geoclue GeoIP lookup
-# (~25km, far finer than a sunrise time needs), but mochi does not move, so
+# (~25km, far finer than a sunrise time needs), but this box does not move, so
 # resolving them again on every boot buys nothing and costs three things: a
 # network round-trip to beacondb, a wrong answer the day this box egresses
 # through a VPN, and a [darkman] allowed=true block in /etc/geoclue/geoclue.conf

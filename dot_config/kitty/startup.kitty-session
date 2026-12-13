@@ -2,7 +2,7 @@
 #
 # Covers the two alacritty settings kitty has no plain config option for:
 #
-#   working_directory = "/Users/clearing" — launched from the Dock or Finder,
+#   working_directory = "~" — launched from the Dock or Finder,
 #   kitty otherwise inherits "/".
 #
 #   title + dynamic_title = false — `launch --title` takes the title away from

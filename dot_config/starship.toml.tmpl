@@ -26,7 +26,7 @@ right_format = ""
 
 [username]
 # Blue because no host accent uses it, so the user never blends into the host
-# colour (mochi's green accent swallowed the old green username).
+# colour (a green host accent swallowed the old green username).
 style_user = "fg:blue"
 style_root = "fg:blue"
 format = "[$user ]($style)"
@@ -35,7 +35,7 @@ show_always = true
 [hostname]
 # Show the host name only over SSH, so the local machine stays clean. Filled
 # rather than plain text: a coloured word was easy to miss, and a block in the
-# host's accent makes "this is mochi" obvious from across the room.
+# host's accent makes the remote host obvious from across the room.
 ssh_only = true
 format = "[ $hostname ](bold fg:black bg:{{ $c }}) "
 

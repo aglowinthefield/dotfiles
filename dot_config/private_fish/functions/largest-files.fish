@@ -2,7 +2,7 @@ function largest-files --description 'List the source files with the most lines,
     set -l count 20
     test (count $argv) -gt 0; and set count $argv[1]
 
-    # Let Git apply .gitignore when it can. silk-remix's root checkout has
+    # Let Git apply .gitignore when it can. A bare-root monorepo checkout has
     # core.bare=true (its worktrees hang off it), so Git refuses ls-files there
     # unless we name the work tree.
     set -l git git

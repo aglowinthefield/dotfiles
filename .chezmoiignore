@@ -26,7 +26,7 @@ AppData
 # VS Code settings are laid out for the macOS Library path.
 Library
 # Homebrew only exists on the laptops; the aliases in here would be dead
-# commands on mochi/tomauty/Windows.
+# commands on the servers and Windows.
 .config/fish/conf.d/40_darwin_alias.fish
 {{- end }}
 {{- if eq .chezmoi.os "windows" }}
@@ -95,12 +95,12 @@ bin/herdr-ssh-status.py
 .ssh/config.local
 .ssh/config.backup-*
 {{- if ne .chezmoi.hostname "mochi" }}
-# darkman is mochi's light/dark oracle: it has the i3 session worth theming,
-# the laptops already have dark-notify, and tomauty has no desktop at all.
+# darkman is the home server's light/dark oracle: it has the i3 session worth theming,
+# the laptops already have dark-notify, and the headless server has no desktop at all.
 # Full target paths — a bare `darkman` would only match ~/darkman.
 .config/darkman
 .local/share/darkman
-# `mochi` lists the kura datasets, which only exist on mochi.
+# `mochi` lists the kura ZFS datasets, which only exist on the home server.
 .config/fish/functions/mochi.fish
 {{- end }}
 .config/nvim/lazy-lock.json

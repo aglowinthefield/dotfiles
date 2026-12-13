@@ -8,7 +8,7 @@ return {
     { "<leader>ct", "<cmd>TSC<cr>", desc = "Type-check Project (tsc)" },
   },
   config = function()
-    -- Neither built-in mode fits an npm-workspaces monorepo like silk-remix:
+    -- Neither built-in mode fits an npm-workspaces monorepo:
     -- the default checks the cwd's tsconfig, whose `include` is empty there,
     -- and monorepo mode globs every tsconfig*.json (prototypes, *.base.json
     -- presets) and trips max_tsconfig_files. Check exactly the workspaces

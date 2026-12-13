@@ -15,7 +15,7 @@
 
 [commit]
     # Sign commits where a signer is available (1Password on macOS/Windows).
-    # Disabled only on the 'tomauty' server, which has no signing agent and
+    # Disabled only on the headless server, which has no signing agent and
     # would otherwise fail commits with "Error connecting to agent".
     {{- if eq .chezmoi.hostname "tomauty" }}
     gpgsign = false
@@ -72,9 +72,9 @@
 [includeIf "hasconfig:remote.*.url:https://github.com/aglowinthefield/**"]
     path = ~/.gitconfig_personal
 
-# ---- Silk identity for silkcx repos ----
-# Keyed on the remote rather than a directory so it holds wherever a silk repo is
-# cloned (~/silk on the Mac and mochi, agent worktrees elsewhere).
+# ---- Work identity, keyed on the remote ----
+# Keyed on the remote rather than a directory so it holds wherever a work repo
+# is cloned.
 [includeIf "hasconfig:remote.*.url:git@github.com:silkcx/**"]
     path = ~/.gitconfig_silk
 [includeIf "hasconfig:remote.*.url:https://github.com/silkcx/**"]

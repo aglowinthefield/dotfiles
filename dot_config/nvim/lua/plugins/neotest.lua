@@ -53,7 +53,7 @@ return {
       return name ~= "target"
     end
 
-    -- Mirrors silk-remix's apps/mobile `npm test`: the .cjs config (the .js
+    -- Mirrors a monorepo's apps/mobile `npm test`: the .cjs config (the .js
     -- one beside it is stale), run from the package dir, with --forceExit.
     -- Jest detection is already scoped by the adapter to packages whose
     -- package.json depends on jest, so node:test suites elsewhere are left alone.
@@ -73,7 +73,7 @@ return {
     })
 
     -- The adapter only skips node_modules, so discovery would also walk
-    -- silk-remix's .worktrees (60-odd full checkouts, ~400k files) looking for
+    -- a monorepo's .worktrees (60-odd full checkouts, ~400k files) looking for
     -- tests. Skip dot-dirs, build output and native mobile trees.
     local skip_dirs = { node_modules = true, dist = true, build = true, coverage = true, ios = true, android = true }
     jest_adapter.filter_dir = function(name)

@@ -4,7 +4,7 @@ return {
   init = function()
     -- Owns save-time formatting instead of conform's format_on_save so the
     -- order is fixed: prettier, then ESLint's fix-all — the same two steps, in
-    -- the same order, as silk-remix's lint-staged. Two separate BufWritePre
+    -- the same order, as a typical lint-staged setup. Two separate BufWritePre
     -- hooks would run in registration order, which lazy-loading makes
     -- unpredictable.
     vim.api.nvim_create_autocmd("BufWritePre", {
@@ -38,7 +38,7 @@ return {
     -- list_formatters() already filters unavailable tools in the save hook.
     notify_no_formatters = false,
     -- The prettier entries mirror, language for language, the per-language
-    -- block in silk-remix's tracked .vscode/settings.json. That repo gates
+    -- block in a work monorepo's tracked .vscode/settings.json. That repo gates
     -- `npm run format:check` in CI and runs prettier through lint-staged on
     -- commit, so without these a buffer saved here is reformatted later by the
     -- pre-commit hook — the diff you read stops being the diff you commit.

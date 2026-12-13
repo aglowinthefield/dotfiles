@@ -35,7 +35,7 @@ The default port is 4321. Rebuilding `index.html` while it runs is fine. The ser
 - LAN sharing often fails on office Wi-Fi, which blocks connections between devices. Go straight to `start` (ngrok) unless the user wants LAN only.
 - The ngrok URL is public, behind basic auth (user `share`, random password in `.share/password`). Free ngrok shows a "you are about to visit" page first; people click through. Tell the user what data the page shows before they send the link: prod usernames, prod-fork rows and similar should go only to people who may see them.
 - A restart gets a new ngrok URL. Reuse the running tunnel when you can.
-- Prod data for the page comes from a read-only prod fork (in Silk: `npm run --silent neon:prod-fork-ro -- --name <purpose>`). Keep its URL in a mode-600 file outside the served directory.
+- Prod data for the page comes from a read-only prod fork. Keep its URL in a mode-600 file outside the served directory.
 
 ## Tear down
 

@@ -87,7 +87,7 @@ def ssh_target(argv):
 
 
 def short_host(target):
-    """`redbean@mochi.local` -> `mochi`; IP literals are kept intact."""
+    """`user@host.local` -> `host`; IP literals are kept intact."""
     if not target:
         return None
     host = target

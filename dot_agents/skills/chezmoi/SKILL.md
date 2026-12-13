@@ -8,8 +8,9 @@ description: How to work on this user's chezmoi-managed dotfiles — the source 
 Source: `~/.local/share/chezmoi`. Remote `aglowinthefield/dotfiles`, branch `main`.
 **The repo is public.** Everything below about secrets follows from that.
 
-Machines, by `.chezmoi.hostname`: `mochi` (Arch home server), `tomauty` (server, no
-signing agent), plus macOS laptops. `.chezmoi.os` is `darwin` / `linux` / `windows`.
+Machines: an Arch home server, a headless server with no signing agent, macOS
+laptops and Windows. The templates branch on `.chezmoi.hostname` where one machine
+needs something the others don't. `.chezmoi.os` is `darwin` / `linux` / `windows`.
 
 ## The loop
 
@@ -31,7 +32,7 @@ signing agent), plus macOS laptops. `.chezmoi.os` is `darwin` / `linux` / `windo
 
 Conditionals are the whole design; look at `empty_dot_gitconfig.tmpl` and
 `dot_config/starship.toml.tmpl` for the house style — `{{- if eq .chezmoi.os "darwin" }}`
-/ `{{- if eq .chezmoi.hostname "mochi" }}`, with a comment saying *why* the branch
+/ `{{- if eq .chezmoi.hostname "<host>" }}`, with a comment saying *why* the branch
 exists, not what it does.
 
 **Never run `chezmoi re-add`, or `chezmoi add` on a file chezmoi already manages.** A
@@ -64,7 +65,7 @@ tools' ownership.
 
 The source deliberately omits two things. The `hooks` block hardcodes absolute fnm node
 paths (one of them PID-scoped) that are valid on exactly one machine.
-`autoMode.environment` names the Tailscale IP, mochi's login user and a list of
+`autoMode.environment` names the Tailscale IP, the home server's login user and a list of
 credential file paths — **the repo is public**. Let the tools regenerate both locally.
 
 `~/.claude/settings.local.json` is machine-local by design and stays unmanaged.
@@ -75,7 +76,7 @@ Patterns match the **target path relative to `$HOME`**, not the source name and 
 basename. A bare `komorebi.json` only ever matched `~/komorebi.json` — which is why the
 real `.config/komorebi/komorebi.json` kept applying to macOS for months. Always write
 the full target path. Also: the file is itself a template, so scope Windows-only and
-mochi-only entries inside `{{- if ... }}` blocks rather than ignoring globally.
+single-host entries inside `{{- if ... }}` blocks rather than ignoring globally.
 
 ## Failure modes seen before
 

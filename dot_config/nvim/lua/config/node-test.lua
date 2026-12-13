@@ -1,8 +1,8 @@
--- Runs `node --test` suites (silk-remix's web, api, shared and the other
+-- Runs `node --test` suites (a monorepo's web, api, shared and the other
 -- packages) for the current file or the test under the cursor. neotest-jest
 -- only covers packages that depend on jest (apps/mobile), and the off-the-shelf
 -- node:test adapter loads TS with Node's type stripping instead of tsx, which
--- can't resolve the repo's @silk/* path aliases.
+-- can't resolve the repo's @scope/* path aliases.
 --
 -- Rather than hardcode flags, it reuses the owning package's own npm script and
 -- swaps its file list for the current file. That keeps each workspace's quirks
