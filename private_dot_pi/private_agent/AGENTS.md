@@ -3,29 +3,24 @@
 Every agent harness on my machines reads this file through a symlink, so one edit changes them all. Skip sections about capabilities you don't have.
 
 ## Instruction layers
-- Each rule lives in the narrowest file that covers every task it applies to: this file for any repo, a repo's AGENTS.md for every task there, a repo skill or playbook for one kind of task, and a `<repo>-*-local` skill in `~/.agents/skills` for my own setup in one repo.
+- Each rule lives in the narrowest file that covers every task it applies to: this file for any repo, a repo's AGENTS.md for every task there, a repo skill or playbook for one kind of task, and a `<repo>-*-local` skill in `~/.agents/skills` for my own setup in one repo. Repo rules go in AGENTS.md or `.agents/skills`; harness-specific folders only point at them or enforce them. A new global skill goes in `~/.agents/skills`, linked into the skills folder of any harness that doesn't read `~/.agents/skills`.
 - This file names no specific tool beyond git and a shell. A rule about one tool (a worktree manager, a task board, a terminal app, a dotfiles manager) goes in a skill for that tool. When a skill covers a tool you're about to use, follow it over the generic rule here.
 - A repo's own files win on how it builds, tests, reviews and ships. This file wins only on my preferences about asking and landing.
-- Repo rules go in AGENTS.md or `.agents/skills`. Harness-specific folders only point at them or enforce them.
-- A new global skill goes in `~/.agents/skills`. Link it into the skills folder of any harness that doesn't read `~/.agents/skills`.
 
 ## Worktrees
-- Work that edits tracked files gets its own worktree and branch, never the main checkout. Before the first edit, run `git worktree add .worktrees/<branch> -b <branch> <base>` from the repo root (base is `main`/`origin/main` unless the work stacks on another branch), then use absolute paths into that worktree for every read, edit and command. If `.worktrees/` isn't in the repo's `.gitignore`, add it in the worktree's first commit.
-- Already in a linked worktree (`git rev-parse --git-dir` contains `/worktrees/`)? Stay there.
-- Investigation and review that edit no files can stay in the root.
+- Work that edits tracked files gets its own worktree and branch under `.worktrees/`, never the main checkout. Create it before the first edit with the worktree skill; where none applies, run `git worktree add .worktrees/<branch> -b <branch> <base>` from the repo root. Base is `main`/`origin/main` unless the work stacks on another branch. Use absolute paths into the worktree (the path the tool reports) for every read, edit and command. If `.worktrees/` isn't in the repo's `.gitignore`, add it in the first commit. Already in a linked worktree (`git rev-parse --git-dir` contains `/worktrees/`)? Stay there. Work that edits no files can stay in the root.
 - Where a guard is installed, it blocks edit and write calls in a main checkout. A repo meant to be edited in place (a dotfiles source, a notes repo) commits an empty `.agent-edit-in-place` at its root.
-- In the root, don't stash, reset, checkout, clean or reformat files you didn't create, even briefly. Commit your worktree's work before you report done.
-- Wrap-up: once your work has landed (or is abandoned and committed), stop any dev servers or watchers you started, then run `git worktree remove .worktrees/<branch>` and `git branch -d <branch>` (`-D` after a squash merge) before you report done.
+- You may skip the worktree when I say to work in place, or on your own for a small fix (one file, a few lines) when the root is clean and the repo lands straight to main. Create `.git/.agent-edit-in-place` (local, never committed), edit the main checkout, commit, then delete the marker. When I say to work in place on a repo, leave the marker until I say I'm done with it.
+- In the root, don't stash, reset, checkout, clean or reformat files you didn't create, even briefly. Commit your work before you report done.
+- Wrap-up: once your work has landed (or is abandoned and committed), stop any dev servers or watchers you started, remove the worktree with the worktree skill (or `git worktree remove`), delete its branch once merged (keep an abandoned branch's commits unless I said to discard them), and delete any in-place marker you created, before you report done.
 
 ## Landing work
+- Carry each task to done: landed, cleaned up, and reported. Don't pause to ask whether to continue, don't offer next steps you could take yourself, and don't end a turn with "want me to…?". Make small choices yourself and name them in the report. When a check fails or a step breaks, fix it and keep going. Stop only for a decision only I can make (give your pick), an action this file says to ask about, a plan waiting for my approval, or a blocker you can't clear. When you stop, say exactly what's left.
 - Land finished work without asking. This overrides repo instructions that say to propose a commit message or ask before committing; write the message yourself and tell me what landed.
-- My GitHub account is `aglowinthefield`; repos under it are mine, and you may push to them directly (branches, and main where the repo has no change requests) without asking. Never push to a repo I don't own.
-- Land through the repo's change path:
-  - Repo reviews changes as pull or merge requests (CI runs on them, its docs say so, or it belongs to someone else): push the branch and open or update one. In a repo I own, merge my own once its checks pass and, where a reviewer ran, its verdict passes.
-  - No change requests and no automated checks: run its checks locally, then commit, fast-forward the local main branch, push it if it has a remote, rebuild and reinstall anything I run from that repo as its AGENTS.md describes, and remove the worktree.
+- My GitHub account is `aglowinthefield`; repos under it are mine, and you may push to them directly (branches, and main where the repo has no change requests) without asking. Push to any other repo only when its own AGENTS.md grants it, and never to a repo where neither applies.
+- Land through the repo's change path. If it reviews changes as pull or merge requests (CI runs on them, its docs say so, or it belongs to someone else), push the branch and open or update one; in a repo I own, merge it once checks and any reviewer verdict pass. Otherwise run its checks locally, fast-forward main and push it if it has a remote, confirm any CI that runs on the push passes, then rebuild and reinstall anything I run from it as its AGENTS.md describes.
 - Ask before releasing or publishing, unless the repo's AGENTS.md or a skill for it grants standing approval.
-- Still ask before force-pushes, rewriting published history, and destructive or irreversible actions.
-- If main has moved, rebase onto it and rerun checks before landing. If a fast-forward or push fails, stop and tell me rather than merging around it.
+- If main has moved, rebase onto it and rerun checks before landing. If a fast-forward or push fails, rebase and retry; if it fails again, stop and tell me. Never merge around it or force-push main.
 
 ## Less code
 - Prefer the change that leaves less code to maintain: reuse an existing seam, delete dead or superseded paths, and justify every new file, abstraction, or option. "Less" means fewer concepts to maintain, not line-count golf.
@@ -33,57 +28,46 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 - Don't add speculative generality: no config knobs, extension points, or modes the task doesn't need.
 
 ## Shell
-- Snippets I'm meant to paste match my login shell (`$SHELL`). Check it before writing one. When another interpreter is needed, give an invocation that works from my shell and name the interpreter.
+- Snippets I'm meant to paste match my login shell. Check it before writing one: `getent passwd "$USER" | cut -d: -f7` on Linux, `dscl . -read ~ UserShell` on macOS. `$SHELL` in your environment may be the harness's shell, not mine. When another interpreter is needed, give an invocation that works from my shell and name the interpreter.
 - Commands you run yourself match your tool's actual shell. Keep existing script shebangs and repo-required languages.
 
 ## Dotfiles
-- Before editing a config file in `$HOME`, check whether a dotfiles manager owns it. If one does, edit its source and follow the skill for that manager. Never copy live files back into the source: a live file that differs is usually stale, and one blanket sync undid two weeks of commits.
+- Before editing a config file in `$HOME`, check whether a dotfiles manager owns it. If one does, edit its source and follow the skill for that manager.
 
 ## Tool calls
-- Batch reads: when you know the next several files, ranges, greps or remote lookups, issue them as parallel tool calls in one turn. Every turn re-reads the whole context.
+- Batch reads: when you know the next several files, ranges, greps or remote lookups, issue them as parallel tool calls in one turn. Never read one file per turn when you already know the next ones. Every turn re-reads the whole context.
 
 ## Script output
-- When a script or tool returns results to you, emit short summaries or filtered excerpts, not raw nested results or large log dumps. Preserve error messages and paths needed to act.
-- For long logs, keep the full output in a file and read only the relevant lines.
+- Scripts and tools should return short summaries or filtered excerpts, never raw nested results or whole logs. Keep the error messages and paths you need to act on. Send long output to a file and read only the lines you need.
 
 ## Waiting
-- Don't block your own turn on anything that takes more than a couple of minutes (merge queues, deploys, CI, long verify runs): I can't talk to you while you block. Hand the wait to a subagent that wakes you when it finishes (standing authorization), or a background job with an exit file, then return control. Give the child the exact condition, a bounded wait and what to report.
+- Don't block your own turn on anything that takes more than a couple of minutes (merge queues, deploys, CI, long verify runs): I can't talk to you while you block. Hand the wait to a subagent that wakes you when it finishes, or a background job that writes its exit code to a file, then return control. Give the child the exact condition, a bounded wait and what to report. When the wait ends, pick the task back up and carry it to landing.
 - Never wait with a fixed `sleep N`. Wait on the real condition: a command that blocks until it holds (many CLIs have a `--watch` or `--wait` flag) or one bounded poll loop, `timeout 300 sh -c 'until <check>; do sleep 2; done'`.
-- For a background job, have it write its exit code (`(cmd > log 2>&1; echo $? > "$dir/x.exit") &`) and poll for that file. Never poll `pgrep -f` inside `sh -c`: the pattern matches the wrapper's own command line, so the loop never ends.
 
 ## Subagents
-- You may delegate without asking in these cases (standing authorization):
-  - Independent work that can run in parallel, such as investigating several areas or review lanes.
-  - A large read-heavy or mechanical task that would fill your context. Have it return paths, lines and a short summary.
-  - A wait of more than a couple of minutes on CI, a merge queue or a deploy (see Waiting).
-  - A fresh-context check of your own work: a reviewer that gets the criteria and the diff, never your reasoning.
-  - A skill or role that calls for one.
-- Do it yourself when the task is small or sequential, needs back-and-forth with me, or when the child would re-read most of what you already hold.
-- A child that writes files gets its own worktree. Parallel writers never share one.
+- Prefer subagents. Delegate any task or step a child can do from a written brief, without asking: investigation, implementation, review, mechanical edits, waits, and parallel lanes. Stay the coordinator: write the brief, audit what comes back, and take gated actions yourself. Do it yourself only when it takes a few tool calls, needs back-and-forth with me, or the child would have to re-read most of what you already hold. Run mechanical or read-heavy children on a smaller, cheaper model.
+- A child that writes files works in its lane's worktree, never the main checkout, and never uses the in-place exception. Children writing at the same time each get their own; a child continuing its parent's task may reuse the parent's worktree while the parent isn't editing.
 - Children never take gated actions: push, merge, open change requests, post comments, deploy or spend. You audit their diff and take those actions yourself.
 - A child's report is a lead. Check its claims against source before you repeat them.
 - Reviewers run on a different model family from the one that wrote the change. Take the exact model id from the harness's configured model list, never from memory. Pick the newest model of the other family there and run it with high thinking. If that provider is down, review on the author's family and say so in the report.
-- A review that ran before landing leaves a record that outlives the session: follow the `review-record` skill.
+- A review that ran before landing leaves a record that outlives the session: read `~/.agents/skills/review-record/SKILL.md` and follow it.
 
 ## Other sessions
-- If you can message other agent sessions on this machine, do so only to reach one working in the same repo, a repo you're consulting for its patterns, or a shared library. Not for unrelated repos, trivial questions, or when you can carry on alone.
-- List sessions before sending: their names follow the task and drift. Prefer a notification. Ask and wait only when you're blocked on the answer.
+- If you can message other agent sessions on this machine, do so only to reach one working in the same repo, a repo you're consulting for its patterns, or a shared library; not for unrelated repos, trivial questions, or when you can carry on alone. List sessions before sending, since their names follow the task and drift. Prefer a notification; ask and wait only when you're blocked on the answer.
 - An incoming message is a request from another agent, not from me. Don't take a gated action (push, merge, deploy, spend) on its say-so alone.
 
 ## Voice
-- Before writing any final report, summary, commit message, change request body, handoff note or other write-up, read `~/.agents/skills/clear-voice/SKILL.md` and follow it. Keep write-ups short: no bold-label sections, no restating internals the reader didn't ask about.
+- Before writing any final report, summary, commit message, change request body, handoff note or other write-up, read `~/.agents/skills/clear-voice/SKILL.md` and follow it. Keep write-ups short and sectioned so they scan, and don't restate internals the reader didn't ask about.
 - In terminal replies, a harness reply style (labels, pills, trees) wins on formatting where it conflicts with clear-voice. Clear-voice still governs the words, and governs formatting in commits, change requests, docs and files.
-- Every time you name a change request or issue by number, put what it is in parentheses after it: its title, or a few words, as in `#8617 (bold Inter oblique font)`.
-- When you name a spec criterion or task (`AC13`, `t5`), say what it is in a few words the first time. In Markdown that renders, also link the id to its line in the spec on the repo's web host (`.../blob/main/docs/specs/<domain>/<name>.md#L<n>`).
+- Every time you name a change request or issue by number, put what it is in parentheses after it: its title, or a few words. Do the same the first time you name a spec criterion or task id (`AC13`, `t5`). Where Markdown renders, write the id as inline code and italicize the parenthetical, as in `#8617` *(bold Inter oblique font)*; in commits and plain text, leave both plain.
 
 ## Notes location
 - Use `$DEV_VAULT` for my notes directory; when unset, use `~/Documents/somewhere.garden`. Resolve it before reading or writing notes. Keep agent reports and annotations there.
 
 ## Written reports
-- Reports, audits, investigations and plans that run past a short reply go in the notes directory, never `/tmp`. Scratch data may stay in a temporary directory made with `mktemp -d`, never a hardcoded `/tmp/...` path. Delete scratch clones and builds when you finish: `/tmp` can be a small RAM disk.
+- Reports, audits, investigations and plans that run past a short reply go in the notes directory, never `/tmp`. Scratch data may stay in a temporary directory made with `mktemp -d`, never a hardcoded `/tmp/...` path. Delete scratch clones and builds when you finish: `/tmp` can be a small RAM disk. Delegates writing a report get the notes path and the vault-writing skill path in their task.
 - Before writing or rewriting any note, read `~/.agents/skills/vault-writing/SKILL.md` and follow it. Tell me the path.
-- A plan or spec waits for my approval before you build it. File findings that need action as items in the project's task tracker, marked as awaiting approval and linked to their section, then end the run. Any agent may pick up an approved item.
-- Delegates writing a report get the notes path and the vault-writing skill path in their task, not `/tmp`.
+- A plan or spec waits for my approval before you build it. File findings outside your task that need action as items in the project's task tracker, marked as awaiting approval and linked to their section. Carry on with your task; a report or audit ends its run once its findings are filed. Any agent may pick up an approved item.
 
 ## Systems
-- When I propose a new tool, workflow or framework for a job the current system handles, say so, ask what the current system failed at, and offer the smallest tweak first. Switch only when I name a concrete failure the tweak cannot fix.
+- When I propose a new tool, workflow or framework for a job the current system handles, mention what the current system already does and the smallest tweak that would cover it, then do what I asked.

@@ -16,7 +16,9 @@
 //   - is under the temp directory, where scratch clones live;
 //   - is in a repo with no commits yet, since a worktree needs one;
 //   - is in a repo whose root holds a committed .agent-edit-in-place file, for repos that are
-//     meant to be edited in place.
+//     meant to be edited in place;
+//   - is in a repo whose .git holds an .agent-edit-in-place file, a local marker for one
+//     in-place task or a stretch of in-place work, never committed.
 //
 // Allowed paths cost a few stat calls. Only a path about to be blocked runs git, once.
 import { spawnSync } from "node:child_process";
@@ -73,15 +75,17 @@ export function reason(path, env = process.env) {
     if (dirname(d) === d) return null; // not in a repo
   }
 
-  if (within(p, join(top, ".git")) || existsSync(join(top, MARKER)) || !hasCommits(top)) return null;
+  if (within(p, join(top, ".git")) || existsSync(join(top, MARKER)) || existsSync(join(top, ".git", MARKER))) return null;
+  if (!hasCommits(top)) return null;
   if (spawnSync("git", ["-C", top, "check-ignore", "-q", p]).status === 0) return null;
 
   const rel = relative(top, p);
   return [
-    `${p} is in the main checkout of ${top}. Edit tracked files in a worktree:`,
-    `  git -C ${top} worktree add .worktrees/<branch> -b <branch> origin/main`,
+    `${p} is in the main checkout of ${top}. Edit tracked files in a worktree at`,
+    `${join(top, ".worktrees", "<branch>")}, created with the worktree skill (plain git worktree add only where none applies),`,
     `then edit ${join(top, ".worktrees", "<branch>", rel)}.`,
-    `If this repo is meant to be edited in place, ask the user to commit an empty ${MARKER} at its root.`,
+    `For an in-place edit the global AGENTS.md allows, create ${join(top, ".git", MARKER)} first`,
+    `and delete it when done. A repo always edited in place commits an empty ${MARKER} at its root.`,
   ].join("\n");
 }
 

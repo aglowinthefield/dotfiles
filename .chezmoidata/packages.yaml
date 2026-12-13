@@ -144,6 +144,7 @@ packages:
     - 'tree-sitter-cli'
     - 'vi'
     - 'vim'
+    - 'worktrunk'
     - 'yq'
     # AUR, installed with yay (bootstrapped by run_once_before_00).
     aur:

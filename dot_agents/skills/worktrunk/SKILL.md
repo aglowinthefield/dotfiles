@@ -1,24 +1,35 @@
 ---
 name: worktrunk
-description: Set up and remove git worktrees with worktrunk (`wt`). Use when creating or removing a worktree on a machine that has `wt` installed, or in a repo with a `.config/wt.toml`.
+description: Create and remove git worktrees with worktrunk (`wt`). Use whenever you create or remove a worktree, including for a subagent's lane.
 ---
 
 # Worktrees with worktrunk
 
-The global worktree rule puts each branch in `.worktrees/<branch>`. That matches worktrunk's layout (`~/.config/worktrunk/config.toml`), so `wt` can manage a worktree an agent created with plain git.
+Use `wt` for every worktree you create or remove. It puts each branch in `.worktrees/<branch>` (`~/.config/worktrunk/config.toml`), the layout the global AGENTS.md expects, and runs the repo's `.config/wt.toml` hooks, which set up dependencies on create and stop local services on remove.
 
-## Set up
+## Create
 
-After `git worktree add .worktrees/<branch> -b <branch> <base>`, run:
+From the repo root:
 
 ```sh
-wt -C .worktrees/<branch> hook pre-start --foreground --yes
+wt switch --create <branch> --base <base> --no-cd --yes
 ```
 
-In a repo with a `.config/wt.toml`, the hook reflinks main's dependencies and build caches instead of running a full install. Elsewhere it does nothing.
+`--no-cd` keeps your shell where it is. Use the worktree path `wt` prints, since it sanitizes the branch name (`feat/x` lands in `.worktrees/feat-x`). `--yes` answers the hook-approval prompt, which an agent shell can't. Pre-start hooks block until they finish, so the worktree is ready when the command returns.
 
 ## Remove
 
-From the repo root, run `wt remove --yes <branch>`. `--yes` answers the hook-approval prompt, which an agent shell can't. A squash-merged branch still looks unmerged to git, so `wt` keeps it: after a squash merge, add `-D` to delete it too.
+From the repo root, run `wt remove --yes --foreground <branch>`. `--foreground` waits for the removal and its hooks, so a failure shows up before you report done. `wt` deletes the branch when it adds nothing to the default branch, which covers squash and rebase merges. If it reports the branch retained as unmerged, keep it unless you've confirmed its work landed or I said to discard it; only then add `-D`.
 
-On Windows, `wt` is Windows Terminal and opens a window instead. Use `git worktree remove .worktrees/<branch>` and `git branch -d <branch>` there.
+## Without wt
+
+On Windows, `wt` is Windows Terminal and opens a window. On a machine without worktrunk (`command -v wt` finds nothing), fall back to git:
+
+```sh
+git worktree add .worktrees/<branch> -b <branch> <base>
+git worktree remove .worktrees/<branch> && git branch -d <branch>
+```
+
+Git can't see squash merges, so `git branch -d` refuses a squash-merged branch. Use `-D` only once you've confirmed its change request merged.
+
+Worktrunk is in the Arch `pacman` list in the dotfiles (`.chezmoidata/packages.yaml`); a missing `wt` on Arch means the package step hasn't run.
