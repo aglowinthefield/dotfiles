@@ -69,6 +69,12 @@ bin/herdr-ssh-status.py
 .config/kitty
 .local/bin/kitty-palettes
 {{- end }}
+{{- if not (lookPath "op") }}
+# secrets.env renders from 1Password. Without the op CLI (a fresh machine, before
+# the package script has installed it) skip the file rather than fail every
+# status and apply. The first apply after op arrives writes it.
+.config/secrets.env
+{{- end }}
 # kitty-palettes generates ~/.config/kitty/themes from terminal-tools'
 # share/colors on every apply, and `kitten themes` writes downloaded themes into
 # the same directory. Managing either set here would fight both writers. Full
