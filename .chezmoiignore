@@ -14,7 +14,6 @@ AppData
 # relative to $HOME — a bare `sysupdate.ps1` would only match ~/sysupdate.ps1.
 .config/yasb
 .local/bin/sysupdate.ps1
-.local/bin/agent-skills-sync.ps1
 {{- end }}
 {{- if ne .chezmoi.os "linux" }}
 # systemd user units: only Linux has systemd.
@@ -36,7 +35,6 @@ Library
 # Unix shells and executable shims are not used on Windows.
 .config/fish
 .local/bin/env.fish
-.local/bin/agent-skills-sync
 .local/bin/sched
 .local/share/node-shims
 bin
@@ -70,10 +68,11 @@ bin/herdr-ssh-status.py
 .config/kitty
 .local/bin/kitty-palettes
 {{- end }}
-{{- if not (lookPath "op") }}
-# secrets.env renders from 1Password. Without the op CLI (a fresh machine, before
-# the package script has installed it) skip the file rather than fail every
-# status and apply. The first apply after op arrives writes it.
+{{- if not (and (lookPath "op") (output "op" "account" "list" | trim)) }}
+# secrets.env renders from 1Password. Without the op CLI or an account in it (a
+# fresh machine, before the package script installs op or before `op account
+# add`), skip the file rather than fail every status and apply. The first apply
+# after both are in place writes it.
 .config/secrets.env
 {{- end }}
 # kitty-palettes generates ~/.config/kitty/themes from terminal-tools'
