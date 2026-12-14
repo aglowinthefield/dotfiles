@@ -110,6 +110,10 @@ try {
     Assert ((Test-Path -LiteralPath $oldCache) -and (Test-Path -LiteralPath $oldTemp)) 'Report deleted a file'
     Assert (@(Get-ChildItem -LiteralPath $logDir -Filter 'sysupdate-fixture-*.log').Count -eq 13) 'Report pruned logs'
 
+    $wingetNoUpgrade = $true
+    $output = Run-Sysupdate @{} 0
+    Assert ($output -match 'no applicable upgrades') 'WinGet can report no upgrades with a nonzero code'
+
     $chezmoiFails = $true
     $searchCode = 3
     $output = Run-Sysupdate @{} 1
@@ -130,6 +134,9 @@ try {
     Assert (-not (Test-Path -LiteralPath $oldCache) -and -not (Test-Path -LiteralPath $oldTemp)) 'Cleanup did not remove aged files'
     Assert ((Test-Path -LiteralPath $newTemp) -and (Test-Path -LiteralPath $newChild)) 'Cleanup removed a new or nested file'
     Assert (@(Get-ChildItem -LiteralPath $logDir -Filter 'sysupdate-*.log').Count -eq 12) 'Explicit cleanup did not retain 12 logs'
+    1..13 | ForEach-Object { Set-Content -LiteralPath (Join-Path $logDir "sysupdate-recent-$_.log") -Value 'fixture' }
+    $null = Run-Sysupdate @{ CleanOnly = $true } 0
+    Assert (@(Get-ChildItem -LiteralPath $logDir -Filter 'sysupdate-recent-*.log').Count -eq 13) 'Cleanup removed a recent log'
     if (-not $IsWindows) {
         Assert ((Test-Path -LiteralPath $linkedFile) -and (Test-Path -LiteralPath $outside)) 'Cleanup followed or removed a link'
     }

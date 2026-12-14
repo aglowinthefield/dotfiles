@@ -73,13 +73,14 @@ Run the same checks or opt in to one maintenance action:
 ```
 
 The default checks use local Scoop manifests and the local chezmoi checkout.
-Run `winget upgrade` without `--all` to see the available WinGet upgrades.
-Chezmoi checks skip secret templates; use `chezmoi diff` and the dry run below
-before applying. Review and install Windows updates in Settings.
+Run `winget upgrade` without `--all` to see available upgrades and review any
+source agreements if the scheduled WinGet check fails. Chezmoi checks skip
+secret templates; use the full diff and dry run below before applying. Review
+and install Windows updates in Settings.
 
 Cleanup removes only top-level files older than 30 days in `~/scoop/cache` and
-older than 7 days in `%LOCALAPPDATA%\Temp`. It also prunes old sysupdate logs,
-keeping 12. It leaves subdirectories, links, system temp, and the recycle bin alone.
+older than 7 days in `%LOCALAPPDATA%\Temp`. It prunes logs older than 30 days and
+keeps at least 12. It leaves subdirectories, links, system temp, and the recycle bin alone.
 
 ## Tiling desktop
 

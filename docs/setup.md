@@ -11,7 +11,8 @@ shell. For Windows, see [Windows setup](windows.md).
 Use an interactive session for elevation or credential prompts.
 
 macOS provisions Geist Mono for Kitty. Install other fonts separately; existing
-fonts stay installed. Spotlight and Developer Tools permissions stay as they are.
+fonts stay installed. Setup leaves Spotlight indexing and Developer Tools
+permissions unchanged.
 
 To make Fish the login shell, check `command -v fish` against `/etc/shells`.
 Approve changes to that list separately, then use the OS's `chsh`.
@@ -50,4 +51,5 @@ Brew Bundle installs missing packages without requesting routine upgrades.
 
 Use `docker rm -v` to remove stopped disposable containers with their anonymous
 volumes. The macOS daily job catches unused anonymous volumes on the default
-local Colima profile only. See `~/Library/Logs/docker-volume-prune.log`.
+local Colima profile only, and skips Docker API versions older than 1.42.
+See `~/Library/Logs/docker-volume-prune.log`.

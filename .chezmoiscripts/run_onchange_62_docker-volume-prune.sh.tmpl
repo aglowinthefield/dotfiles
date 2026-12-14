@@ -33,18 +33,24 @@ cat >"$tmp" <<'PLIST'
 		<string>/bin/sh</string>
 		<string>-c</string>
 		<string><![CDATA[
-unset DOCKER_HOST DOCKER_CONTEXT
+unset DOCKER_HOST DOCKER_CONTEXT DOCKER_API_VERSION
 host="unix://$HOME/.colima/default/docker.sock"
 date
 if ! command -v docker >/dev/null 2>&1; then
     echo 'Skipped: Docker CLI not installed.'
     exit 0
 fi
-if ! docker --host "$host" info >/dev/null; then
+if ! api=$(docker --host "$host" version --format '{{ "{{.Client.APIVersion}}" }}'); then
     echo 'Skipped: the default Colima engine is unavailable.'
     exit 0
 fi
-exec docker --host "$host" volume prune -f
+# Older Docker APIs include unused named volumes unless told otherwise.
+if [ "${api%%.*}" != 1 ] || ! [ "${api#*.}" -ge 42 ] 2>/dev/null; then
+    echo 'Skipped: anonymous-only pruning requires Docker API 1.42 or newer.'
+    exit 0
+fi
+# Keep the checked API if the daemon restarts between commands.
+DOCKER_API_VERSION="$api" exec docker --host "$host" volume prune -f
 		]]></string>
 	</array>
 

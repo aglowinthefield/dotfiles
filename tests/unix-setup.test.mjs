@@ -89,21 +89,32 @@ test("the macOS launch job prunes only the default local Colima engine and repor
   script(join(bin, "docker"), `
     [ -z "\${DOCKER_HOST:-}\${DOCKER_CONTEXT:-}" ] || exit 2
     printf '%s\\n' "$*" >> "$HOME/docker-calls"
-    if [ "$3" = info ]; then exit "$INFO_STATUS"; fi
+    if [ "$3" = version ]; then
+      [ -z "\${DOCKER_API_VERSION:-}" ] || exit 2
+      [ -n "$API" ] || exit 1
+      printf '%s\\n' "$API"
+      exit 0
+    fi
+    [ "$DOCKER_API_VERSION" = "$API" ] || exit 2
     exit "$PRUNE_STATUS"
   `);
-  const run = (infoStatus, pruneStatus = "0") => spawnSync(command, args, {
-    env: { ...env, DOCKER_HOST: "ssh://example.invalid", DOCKER_CONTEXT: "other", INFO_STATUS: infoStatus, PRUNE_STATUS: pruneStatus },
-    encoding: "utf8",
-  });
+  const run = (api, pruneStatus = "0") => {
+    writeFileSync(calls, "");
+    return spawnSync(command, args, {
+      env: { ...env, DOCKER_HOST: "ssh://example.invalid", DOCKER_CONTEXT: "other", DOCKER_API_VERSION: "1.40", API: api, PRUNE_STATUS: pruneStatus },
+      encoding: "utf8",
+    });
+  };
   const host = `--host unix://${home}/.colima/default/docker.sock`;
-  const skipped = run("1");
-  assert.equal(skipped.status, 0);
-  assert.match(skipped.stdout, /Skipped: the default Colima engine is unavailable/);
-  assert.equal(readFileSync(calls, "utf8"), `${host} info\n`);
+  const version = `${host} version --format {{.Client.APIVersion}}\n`;
+  for (const [api, message] of [["", /engine is unavailable/], ["1.41", /anonymous-only pruning requires Docker API 1.42/]]) {
+    const skipped = run(api);
+    assert.equal(skipped.status, 0);
+    assert.match(skipped.stdout, message);
+    assert.equal(readFileSync(calls, "utf8"), version);
+  }
 
-  writeFileSync(calls, "");
-  const failed = run("0", "9");
+  const failed = run("1.42", "9");
   assert.equal(failed.status, 9, failed.stderr);
-  assert.equal(readFileSync(calls, "utf8"), `${host} info\n${host} volume prune -f\n`);
+  assert.equal(readFileSync(calls, "utf8"), `${version}${host} volume prune -f\n`);
 });

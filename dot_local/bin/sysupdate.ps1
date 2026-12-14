@@ -47,8 +47,8 @@ function Invoke-NativeStep($name, $command, [string[]]$arguments, [switch]$Optio
         return
     }
 
-    # WinGet uses this HRESULT when -UpdateOnly finds no applicable upgrade.
-    if ($Result -eq 'WinGetUpgrade' -and $code -eq [int]0x8A15002B) {
+    # WinGet uses this HRESULT when no upgrade is applicable.
+    if ($Result -in 'WinGetCheck', 'WinGetUpgrade' -and $code -eq [int]0x8A15002B) {
         Info 'no applicable upgrades'
     } elseif ($code -ne 0) {
         Fail "$name failed (exit $code)"
@@ -159,7 +159,7 @@ try {
         $now = [DateTime]::UtcNow
         Invoke-FilePrune 'Scoop cache (>30 days)' (Join-Path $env:USERPROFILE 'scoop\cache') '*' $now.AddDays(-30)
         Invoke-FilePrune 'User temp (>7 days)' (Join-Path $env:LOCALAPPDATA 'Temp') '*' $now.AddDays(-7)
-        Invoke-FilePrune 'Log retention (keep 12)' $logDir 'sysupdate-*.log' $now 12
+        Invoke-FilePrune 'Log retention (>30 days, keep 12)' $logDir 'sysupdate-*.log' $now.AddDays(-30) 12
     } else {
         Invoke-UpdateChecks
     }
