@@ -50,7 +50,7 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 - A child that writes files works in its lane's worktree, never the main checkout, and never uses the in-place exception. Children writing at the same time each get their own; a child continuing its parent's task may reuse the parent's worktree while the parent isn't editing.
 - Children never take gated actions: push, merge, open change requests, post comments, deploy or spend. You audit their diff and take those actions yourself.
 - A child's report is a lead. Check its claims against source before you repeat them.
-- Reviewers run on a different model family from the one that wrote the change. Take the exact model id from the harness's configured model list, never from memory. Pick the newest model of the other family there and run it with high thinking. If that provider is down, review on the author's family and say so in the report.
+- Reviewers run on a different model family from the one that wrote the change. Take the exact model id from the harness's configured model list (the models the user enabled, not the full catalog it can list), never from memory. The same goes for every child's model: a catalog model the account can't reach fails the launch. Pick the newest model of the other family there and run it with high thinking. If that provider is down, review on the author's family and say so in the report.
 - A review that ran before landing leaves a record that outlives the session: read `~/.agents/skills/review-record/SKILL.md` and follow it.
 
 ## Other sessions
