@@ -33,10 +33,13 @@ AppData
 # commands on the servers and Windows.
 .config/fish/conf.d/40_darwin_alias.fish
 {{- end }}
-{{- if eq .chezmoi.os "windows" }}
-# Windows uses herdr rather than tmux/psmux.
+{{- if ne .chezmoi.os "linux" }}
+# tmux runs only on Linux, where VNC sessions auto-attach to it. macOS and
+# Windows use herdr.
 .tmux
 .tmux.conf
+{{- end }}
+{{- if eq .chezmoi.os "windows" }}
 # Unix shells and executable shims are not used on Windows.
 .config/fish
 .local/bin/env.fish

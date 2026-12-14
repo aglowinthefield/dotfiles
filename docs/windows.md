@@ -22,7 +22,7 @@ Windows does not install psmux/tmuxpanel or manage tmux configs. After package
 installation, setup installs missing PSFzf, CompletionPredictor, and PSReadLine
 modules for the current user, then installs herdr using its official stable
 installer if it is absent. Existing herdr installations are preserved.
-The existing macOS/Linux tmux configuration is preserved.
+The Linux tmux configuration is preserved.
 Alacritty is no longer installed or configured on any platform.
 
 Optional bundles:

@@ -1,5 +1,4 @@
-{{- if eq .chezmoi.os "windows" -}}
-{{- else -}}
+{{- if eq .chezmoi.os "linux" -}}
 #!/bin/sh
 {{ template "homebrew-path.sh" . }}
 set -eu

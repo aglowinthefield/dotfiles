@@ -48,8 +48,3 @@ npm.cmd --version
 
 Use `brew upgrade` on macOS or `yay -Syu` on Arch after reviewing the upgrades.
 Brew Bundle installs missing packages without requesting routine upgrades.
-
-Use `docker rm -v` to remove stopped disposable containers with their anonymous
-volumes. The macOS daily job catches unused anonymous volumes on the default
-local Colima profile only, and skips Docker API versions older than 1.42.
-See `~/Library/Logs/docker-volume-prune.log`.

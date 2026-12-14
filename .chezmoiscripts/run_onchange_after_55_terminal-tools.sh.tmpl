@@ -1,7 +1,7 @@
 {{- if ne .chezmoi.os "windows" -}}
 #!/bin/sh
 {{ template "homebrew-path.sh" . }}
-# Install shared terminal tools and tmux palettes from terminal-tools.
+# Install shared terminal tools, and tmux palettes on Linux, from terminal-tools.
 #
 # They used to live in this repo, but they are tools rather than dotfiles and
 # are wanted on machines that do not run chezmoi. This repo is public and that
@@ -53,9 +53,12 @@ link_asset() {
 	fi
 	ln -s "$src" "$dest"
 }
+{{- if eq .chezmoi.os "linux" }}
+# tmux runs only on Linux.
 for variant in dark light; do
 	link_asset "$repo/share/tmux/dotbar-$variant.conf" "$HOME/.tmux/dotbar-$variant.conf"
 done
+{{- end }}
 
 # The vendored palettes are TOML and kitty reads a flat .conf, so they
 # have to be converted before `kitten themes` can list them. kitty's own theme

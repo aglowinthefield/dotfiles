@@ -64,3 +64,7 @@ Library/LaunchAgents/com.aglowinthefield.agent-skills-sync.plist
 # Every repo now uses the one identity in ~/.gitconfig, so the per-remote
 # identity include is gone.
 .gitconfig_silk
+
+# The daily Docker volume prune job was dropped with Colima. Deleting the plist
+# stops it loading at the next login.
+Library/LaunchAgents/com.tauty.docker-volume-prune.plist

@@ -18,8 +18,8 @@
 {{- if not $plain }}{{ range list "+codemode" "+grep" "+find" }}{{ if not (or (has . $tools) (has (printf "-%s" (trimPrefix "+" .)) $tools)) }}{{ $tools = append $tools . }}{{ end }}{{ end }}{{ $s = setValueAtPath "defaultTools" $tools $s }}{{ end -}}
 {{- /* mem0 was dropped in favour of Impression, and billion-context was
        uninstalled: strip both from existing machines. pi-multi-pass loads
-       from the fork's session-start-balance branch until
-       hjanuschka/pi-multi-pass#74 ships in a release; both copies can't
+       from the fork's session-start-balance branch, since upstream closed
+       hjanuschka/pi-multi-pass#74 without merging it; both copies can't
        load at once, since each registers the same providers. */ -}}
 {{- $strip := list "npm:@mem0/pi-agent-plugin" "npm:billion-context" "npm:pi-multi-pass" -}}
 {{- /* Impression is developed on these machines: where its checkout exists,

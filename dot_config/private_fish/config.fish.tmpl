@@ -29,18 +29,14 @@ end
 fish_add_path --global --move --path ~/.local/share/node-shims
 
 set -x XDG_CONFIG_HOME $HOME/.config
-# czkawka_gui requires $XDG_DATA_DIRS to contain "/usr/local/share".
-if not set -q XDG_DATA_DIRS[1]; or test -z "$XDG_DATA_DIRS"
-    set -gx XDG_DATA_DIRS /usr/local/share:/usr/share
-else if not contains -- /usr/local/share (string split : -- $XDG_DATA_DIRS)
-    set -gx XDG_DATA_DIRS /usr/local/share:$XDG_DATA_DIRS
-end
-
 set -gx EDITOR nvim
 set -gx ENABLE_LSP_TOOL 1
 {{ if eq .chezmoi.os "darwin" }}
 fish_add_path /opt/homebrew/opt/ruby/bin
-fish_add_path /opt/homebrew/lib/ruby/gems/4.0.0/bin
+# Globbed so a Ruby minor bump doesn't drop gem binaries off PATH.
+for gem_bin in /opt/homebrew/lib/ruby/gems/*/bin
+    fish_add_path $gem_bin
+end
 # Kitty bundles completions for kitten that fish does not ship.
 if test -d /Applications/kitty.app/Contents/Resources/kitty/shell-integration/fish/vendor_completions.d
     set --prepend fish_complete_path /Applications/kitty.app/Contents/Resources/kitty/shell-integration/fish/vendor_completions.d
@@ -49,7 +45,6 @@ end
 
 fish_add_path ~/.local/bin
 fish_add_path ~/.cargo/bin
-fish_add_path ~/.opencode/bin
 
 # Load secrets from central store (~/.config/secrets.env), skipping comments/blanks.
 # Every OS with fish: the file is provisioned from 1Password on macOS and Linux,
@@ -97,37 +92,4 @@ if test -S $XDG_RUNTIME_DIR/ssh-agent.socket
     set -g -x SSH_AUTH_SOCK $XDG_RUNTIME_DIR/ssh-agent.socket
     ssh-add -l | grep -q op_signing_key; or ssh-add ~/.ssh/op_signing_key 2>/dev/null
 end
-{{- end }}
-{{- if eq .chezmoi.hostname "mochi" }}
-
-# On hold (2026-10-11): reading the colour back through herdr and tmux is
-# untested. Uncomment to try it again.
-#
-# Warm the background a shade in SSH sessions so a remote shell can't pass for a
-# local one. The terminal theme flips between light and dark, so no fixed colour
-# works: ask the terminal for its current background (OSC 11 query) and nudge
-# that toward red. No reply within 0.2s means leave it alone. OSC 111 hands the
-# background back to the theme on exit. Run `ssh-tint` after the theme flips.
-# function ssh-tint
-#     set -l saved (stty -g </dev/tty)
-#     stty -echo -icanon min 0 time 2 </dev/tty
-#     # Reset first so a second run reads the theme's colour, not the last tint.
-#     printf '\e]111\a\e]11;?\a' >/dev/tty
-#     set -l reply (dd bs=64 count=1 </dev/tty 2>/dev/null | string collect)
-#     stty $saved </dev/tty
-#     set -l rgb (string match -rg 'rgb:(\w\w)\w*/(\w\w)\w*/(\w\w)' -- $reply); or return
-#     set -l r (math 0x$rgb[1]); set -l g (math 0x$rgb[2]); set -l b (math 0x$rgb[3])
-#     if test (math "$r + $g + $b") -lt 384
-#         set r (math "min($r + 10, 255)")
-#     else
-#         set g (math "max($g - 6, 0)"); set b (math "max($b - 6, 0)")
-#     end
-#     printf '\e]11;#%02x%02x%02x\a' $r $g $b
-# end
-# if status is-interactive; and set -q SSH_CONNECTION
-#     ssh-tint
-#     function __ssh_untint --on-event fish_exit
-#         printf '\e]111\a'
-#     end
-# end
 {{- end }}
