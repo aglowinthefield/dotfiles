@@ -1,12 +1,5 @@
-# sysupdate.ps1 - update all package managers, clean cruft, report disk health
-#
-# Usage:
-#   sysupdate.ps1                 update + clean + report
-#   sysupdate.ps1 -UpdateOnly     skip the cleanup pass
-#   sysupdate.ps1 -CleanOnly      skip the update pass
-#   sysupdate.ps1 -Quiet          no console colour (used by the scheduled task)
-#
-# Logs to $env:LOCALAPPDATA\sysupdate\logs\sysupdate-<date>.log, keeping 12 runs.
+# Run with no mode switch to check for updates and report disk space.
+# -UpdateOnly upgrades packages. -CleanOnly prunes old files. -Quiet omits colour.
 
 [CmdletBinding()]
 param(
@@ -15,179 +8,170 @@ param(
     [switch]$Quiet
 )
 
-$ErrorActionPreference = "Continue"
+if ($UpdateOnly -and $CleanOnly) {
+    [Console]::Error.WriteLine('Choose either -UpdateOnly or -CleanOnly.')
+    exit 2
+}
 
-$LogDir = Join-Path $env:LOCALAPPDATA 'sysupdate\logs'
-if (-not (Test-Path $LogDir)) { New-Item -ItemType Directory -Path $LogDir -Force | Out-Null }
-$LogFile = Join-Path $LogDir ("sysupdate-{0}.log" -f (Get-Date -Format 'yyyy-MM-dd_HHmmss'))
+$ErrorActionPreference = 'Stop'
+$PSNativeCommandUseErrorActionPreference = $false
+$failures = [System.Collections.Generic.List[string]]::new()
+$notices = [System.Collections.Generic.List[string]]::new()
 
-$script:Warnings = @()
-
-function Write-Log($msg, $colour = 'Gray') {
-    $msg | Out-File -FilePath $LogFile -Append -Encoding utf8
-    if ($Quiet) { Write-Output $msg } else { Write-Host $msg -ForegroundColor $colour }
+function Write-Log($message, $colour = 'Gray') {
+    $message | Out-File -LiteralPath $logFile -Append -Encoding utf8
+    if ($Quiet) { Write-Host $message } else { Write-Host $message -ForegroundColor $colour }
 }
 
 function Section($name) { Write-Log "`n==> $name" 'Green' }
-function Warn($msg) { $script:Warnings += $msg; Write-Log "    ! $msg" 'Yellow' }
-function Info($msg) { Write-Log "    $msg" 'Gray' }
+function Info($message) { Write-Log "    $message" }
+function Notice($message) { $notices.Add($message); Write-Log "    ! $message" 'Yellow' }
+function Fail($message) { $failures.Add($message); Write-Log "    ! $message" 'Red' }
 
-function Invoke-Step($name, [scriptblock]$block) {
+function Invoke-NativeStep($name, $command, [string[]]$arguments, [switch]$Optional, [string]$Result) {
     Section $name
-    try { & $block 2>&1 | ForEach-Object { Write-Log "    $_" } }
-    catch { Warn "$name failed: $($_.Exception.Message)" }
+    if (-not (Get-Command $command -ErrorAction SilentlyContinue)) {
+        if ($Optional) { Info "$command not found; skipped" } else { Fail "$name could not run: $command not found" }
+        return
+    }
+
+    try {
+        # Scoop and some other tools have PowerShell shims. Check both status
+        # signals and reset the native code so a shim cannot inherit a failure.
+        $global:LASTEXITCODE = 0
+        $output = & $command @arguments 2>$null 3>$null 4>$null 5>$null 6>$null
+        $ok = $?
+        $code = $LASTEXITCODE
+    } catch {
+        Fail "$name could not complete"
+        return
+    }
+
+    # WinGet uses this HRESULT when -UpdateOnly finds no applicable upgrade.
+    if ($Result -eq 'WinGetUpgrade' -and $code -eq [int]0x8A15002B) {
+        Info 'no applicable upgrades'
+    } elseif ($code -ne 0) {
+        Fail "$name failed (exit $code)"
+    } elseif (-not $ok) {
+        Fail "$name could not complete"
+    } elseif ($Result -eq 'Chezmoi' -and $output) {
+        Notice 'dotfiles have undeployed changes; review with chezmoi diff before applying'
+    } elseif ($Result -eq 'ScoopStatus') {
+        $count = @($output | Where-Object { $_.PSObject.TypeNames -contains 'ScoopStatus' }).Count
+        Info "$count app(s) need attention in local Scoop manifests; see scoop status --local for details"
+    } elseif ($Result -eq 'WinGetCheck') {
+        Info 'listing completed; run winget upgrade (without --all) to see available upgrades'
+    } else {
+        Info 'completed'
+    }
 }
 
-function Get-FreeSpace {
-    $d = @{}
-    Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" -EA SilentlyContinue |
-        ForEach-Object { $d[$_.DeviceID] = $_.FreeSpace }
-    $d
-}
+function Invoke-UpdateChecks {
+    Invoke-NativeStep 'Scoop status (local manifests)' 'scoop' @('status', '--local') -Result ScoopStatus
+    Invoke-NativeStep 'WinGet upgrade listing' 'winget' @('upgrade', '--disable-interactivity') -Result WinGetCheck
+    Invoke-NativeStep 'Chezmoi diff (local checkout)' 'chezmoi' @('--no-tty', '--no-pager', '--refresh-externals=never', '--skip-secrets', 'diff') -Result Chezmoi
 
-function Get-FolderSize($path) {
-    if (-not (Test-Path $path)) { return 0 }
-    (Get-ChildItem $path -Recurse -File -Force -EA SilentlyContinue | Measure-Object Length -Sum).Sum
-}
-
-$startFree = Get-FreeSpace
-Write-Log "sysupdate  $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')" 'Cyan'
-Write-Log "log: $LogFile" 'DarkGray'
-
-# ---------------------------------------------------------------- updates ---
-
-if (-not $CleanOnly) {
-
-    Invoke-Step "Scoop" {
-        scoop update
-        scoop update --all
-    }
-
-    Invoke-Step "Winget" {
-        winget upgrade --all --include-unknown --silent `
-            --accept-source-agreements --accept-package-agreements --disable-interactivity
-    }
-
-    Invoke-Step "Rust (rustup)" {
-        if (Get-Command rustup -EA SilentlyContinue) { rustup update } else { Warn "rustup not found, skipping" }
-    }
-
-    Invoke-Step "uv" {
-        if (Get-Command uv -EA SilentlyContinue) {
-            uv self update
-            uv tool upgrade --all
-        } else { Warn "uv not found, skipping" }
-    }
-
-    Invoke-Step "npm (global packages)" {
-        if (Get-Command npm -EA SilentlyContinue) { npm update -g } else { Warn "npm not found, skipping" }
-    }
-
-    Invoke-Step "GitHub CLI extensions" {
-        if (Get-Command gh -EA SilentlyContinue) { gh extension upgrade --all } else { Warn "gh not found, skipping" }
-    }
-
-    Invoke-Step "Chezmoi" {
-        if (Get-Command chezmoi -EA SilentlyContinue) {
-            chezmoi update --apply=false
-            $diff = chezmoi diff 2>$null
-            if ($diff) { Warn "chezmoi has undeployed changes - run 'chezmoi apply' or 'chezmoi diff' to review" }
-        } else { Warn "chezmoi not found, skipping" }
-    }
-
-    # Report-only: installing needs elevation and may force a reboot, so this
-    # never installs unattended. It just tells you what is waiting.
-    Section "Windows Update (check only)"
+    Section 'Windows Update (check only)'
     try {
         $searcher = (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher()
-        $pending = $searcher.Search("IsInstalled=0 and IsHidden=0").Updates
-        if ($pending.Count -eq 0) {
-            Info "no pending updates"
+        $result = $searcher.Search('IsInstalled=0 and IsHidden=0')
+        if ($result.ResultCode -ne 2) {
+            Fail "Windows Update search did not succeed (result $($result.ResultCode))"
+        } elseif ($result.Updates.Count -eq 0) {
+            Info 'no pending Windows updates'
         } else {
-            Warn "$($pending.Count) pending Windows update(s) - install via Settings or 'winget upgrade'"
-            foreach ($u in $pending) { Info "- $($u.Title)" }
+            Notice "$($result.Updates.Count) pending Windows update(s); review and install via Settings"
         }
-    } catch { Warn "could not query Windows Update: $($_.Exception.Message)" }
+    } catch {
+        Fail 'Windows Update search failed'
+    }
 }
 
-# ---------------------------------------------------------------- cleanup ---
+function Invoke-PackageUpgrades {
+    Invoke-NativeStep 'Scoop manifest refresh' 'scoop' @('update')
+    Invoke-NativeStep 'Scoop apps' 'scoop' @('update', '--all')
+    Invoke-NativeStep 'WinGet apps' 'winget' @('upgrade', '--all', '--include-unknown', '--silent',
+        '--accept-source-agreements', '--accept-package-agreements', '--disable-interactivity') -Result WinGetUpgrade
+    Invoke-NativeStep 'Rust toolchains' 'rustup' @('update') -Optional
+    Invoke-NativeStep 'uv itself' 'uv' @('self', 'update') -Optional
+    Invoke-NativeStep 'uv tools' 'uv' @('tool', 'upgrade', '--all') -Optional
+    Invoke-NativeStep 'npm global packages' 'npm' @('update', '-g') -Optional
+    Invoke-NativeStep 'GitHub CLI extensions' 'gh' @('extension', 'upgrade', '--all') -Optional
+}
 
-if (-not $UpdateOnly) {
+function Invoke-FilePrune($name, $path, $filter, $before, $keep = 0) {
+    Section $name
+    try {
+        if (-not (Test-Path -LiteralPath $path -PathType Container)) {
+            Info 'folder not present'
+            return
+        }
+        # A redirected folder can point outside user-owned cleanup roots.
+        for ($dir = Get-Item -LiteralPath $path -Force; $dir; $dir = $dir.Parent) {
+            if ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                Info 'linked folder; skipped'
+                return
+            }
+        }
+        $files = Get-ChildItem -LiteralPath $path -File -Force -Filter $filter |
+            Where-Object { -not ($_.Attributes -band [IO.FileAttributes]::ReparsePoint) } |
+            Sort-Object LastWriteTimeUtc -Descending | Select-Object -Skip $keep
+        $removed = 0
+        $failed = 0
+        foreach ($file in $files) {
+            try {
+                $file.Refresh()
+                if ($file.Exists -and $file.FullName -ne $logFile -and $file.LastWriteTimeUtc -lt $before -and
+                    -not ($file.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                    # File.Delete cannot delete a directory, even if it replaced a listed file.
+                    [IO.File]::Delete($file.FullName)
+                    $removed++
+                }
+            } catch { $failed++ }
+        }
+        Info "removed $removed file(s)"
+        if ($failed) { Fail "$name could not remove $failed file(s)" }
+    } catch { Fail "$name could not be scanned" }
+}
 
-    Invoke-Step "Scoop cleanup (stale versions)" { scoop cleanup * }
+function Write-DiskReport {
+    Section 'Disk'
+    try {
+        $disks = Get-CimInstance Win32_LogicalDisk -Filter 'DriveType=3'
+        foreach ($disk in $disks) {
+            $pct = 100 * $disk.FreeSpace / $disk.Size
+            Info ('{0} {1:N1} GB free of {2:N1} GB ({3:N1}%)' -f $disk.DeviceID, ($disk.FreeSpace / 1GB), ($disk.Size / 1GB), $pct)
+            if ($pct -lt 10) { Notice "$($disk.DeviceID) is under 10% free" }
+        }
+    } catch { Fail 'disk space query failed' }
+}
 
-    Section "Scoop cache prune (>30 days)"
-    $cache = Join-Path $env:USERPROFILE 'scoop\cache'
-    $old = Get-ChildItem $cache -File -Force -EA SilentlyContinue |
-        Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-30) }
-    if ($old) {
-        $mb = ($old | Measure-Object Length -Sum).Sum / 1MB
-        $old | Remove-Item -Force -EA SilentlyContinue
-        Info ("removed {0} cached installers ({1:N0} MB)" -f $old.Count, $mb)
-    } else { Info "nothing older than 30 days" }
+try {
+    $logDir = Join-Path $env:LOCALAPPDATA 'sysupdate\logs'
+    $null = New-Item -ItemType Directory -Path $logDir -Force
+    $logFile = Join-Path $logDir ('sysupdate-{0}-{1}.log' -f (Get-Date -Format 'yyyy-MM-dd_HHmmss_fffffff'), $PID)
+    $mode = if ($UpdateOnly) { 'package upgrades' } elseif ($CleanOnly) { 'cleanup' } else { 'checks only' }
+    Write-Log "sysupdate: $mode" 'Cyan'
 
-    Section "Temp files (>7 days)"
-    $freed = 0
-    foreach ($t in @($env:TEMP, 'C:\Windows\Temp')) {
-        $items = Get-ChildItem $t -Recurse -Force -EA SilentlyContinue |
-            Where-Object { $_.LastWriteTime -lt (Get-Date).AddDays(-7) }
-        $freed += ($items | Where-Object { -not $_.PSIsContainer } | Measure-Object Length -Sum).Sum
-        $items | Remove-Item -Recurse -Force -EA SilentlyContinue
-    }
-    Info ("freed ~{0:N0} MB (locked files skipped)" -f ($freed / 1MB))
-
-    Invoke-Step "Package caches" {
-        if (Get-Command uv -EA SilentlyContinue) { uv cache prune }
-        if (Get-Command npm -EA SilentlyContinue) { npm cache verify }
-    }
-
-    Section "Recycle bin"
-    $binSize = 0
-    Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" -EA SilentlyContinue | ForEach-Object {
-        $binSize += Get-FolderSize (Join-Path $_.DeviceID '\$RECYCLE.BIN')
-    }
-    if ($binSize / 1GB -gt 1) {
-        Clear-RecycleBin -Force -EA SilentlyContinue
-        Info ("emptied ~{0:N1} GB" -f ($binSize / 1GB))
+    if ($UpdateOnly) {
+        Invoke-PackageUpgrades
+    } elseif ($CleanOnly) {
+        $now = [DateTime]::UtcNow
+        Invoke-FilePrune 'Scoop cache (>30 days)' (Join-Path $env:USERPROFILE 'scoop\cache') '*' $now.AddDays(-30)
+        Invoke-FilePrune 'User temp (>7 days)' (Join-Path $env:LOCALAPPDATA 'Temp') '*' $now.AddDays(-7)
+        Invoke-FilePrune 'Log retention (keep 12)' $logDir 'sysupdate-*.log' $now 12
     } else {
-        Info ("{0:N0} MB - under the 1 GB threshold, left alone" -f ($binSize / 1MB))
+        Invoke-UpdateChecks
     }
+    Write-DiskReport
+
+    $colour = if ($failures.Count) { 'Red' } elseif ($notices.Count) { 'Yellow' } else { 'Green' }
+    Write-Log "`nSummary: $($failures.Count) failure(s), $($notices.Count) notice(s)." $colour
+    foreach ($failure in $failures) { Write-Log "  - $failure" 'Red' }
+    Write-Log "log: $logFile" 'DarkGray'
+} catch {
+    [Console]::Error.WriteLine('sysupdate could not finish; check the log directory and permissions.')
+    exit 1
 }
-
-# ----------------------------------------------------------------- report ---
-
-Section "Disk"
-$endFree = Get-FreeSpace
-Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" -EA SilentlyContinue | ForEach-Object {
-    $id = $_.DeviceID
-    $pct = 100 * $_.FreeSpace / $_.Size
-    $delta = ($endFree[$id] - $startFree[$id]) / 1GB
-    $sign = if ($delta -ge 0) { '+' } else { '' }
-    Info ("{0} {1,7:N1} GB free of {2,7:N1} GB  ({3,4:N1}%)  {4}{5:N2} GB this run" -f `
-        $id, ($_.FreeSpace / 1GB), ($_.Size / 1GB), $pct, $sign, $delta)
-    if ($pct -lt 10) { Warn "$id is under 10% free - see the disk hotspots below" }
-}
-
-# Point at the usual suspects when a drive is tight, rather than guessing.
-if (($endFree.Keys | Where-Object { $_ -eq 'D:' }) -and
-    ((Get-CimInstance Win32_LogicalDisk -Filter "DeviceID='D:'").FreeSpace / 1GB) -lt 200) {
-    Section "D: hotspots"
-    Get-ChildItem 'D:\' -Directory -Force -EA SilentlyContinue | ForEach-Object {
-        [PSCustomObject]@{ GB = (Get-FolderSize $_.FullName) / 1GB; Name = $_.Name }
-    } | Sort-Object GB -Descending | Select-Object -First 5 | ForEach-Object {
-        Info ("{0,8:N1} GB  {1}" -f $_.GB, $_.Name)
-    }
-}
-
-# ---------------------------------------------------------------- wrap up ---
-
-Get-ChildItem $LogDir -Filter 'sysupdate-*.log' | Sort-Object LastWriteTime -Descending |
-    Select-Object -Skip 12 | Remove-Item -Force -EA SilentlyContinue
-
-if ($script:Warnings.Count) {
-    Write-Log "`n$($script:Warnings.Count) thing(s) need attention:" 'Yellow'
-    $script:Warnings | ForEach-Object { Write-Log "  - $_" 'Yellow' }
-} else {
-    Write-Log "`nAll done, nothing needs attention." 'Green'
-}
-Write-Log "log: $LogFile" 'DarkGray'
+if ($failures.Count) { exit 1 }
+exit 0

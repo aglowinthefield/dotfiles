@@ -1,0 +1,21 @@
+{{- if eq .chezmoi.os "windows" -}}
+# Runs after chezmoi deploys sysupdate.ps1. -Force replaces existing definitions.
+$ErrorActionPreference = 'Stop'
+$scriptPath = Join-Path $env:USERPROFILE '.local\bin\sysupdate.ps1'
+$pwsh = Join-Path $PSHOME 'pwsh.exe'
+
+if (-not (Test-Path -LiteralPath $scriptPath -PathType Leaf)) {
+    throw 'sysupdate.ps1 is missing; the scheduled task was not registered.'
+}
+
+$action = New-ScheduledTaskAction -Execute $pwsh `
+    -Argument "-NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File `"$scriptPath`" -Quiet"
+$trigger = New-ScheduledTaskTrigger -Weekly -DaysOfWeek Sunday -At 11:00am
+$settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -DontStopIfGoingOnBatteries `
+    -AllowStartIfOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 2) -MultipleInstances IgnoreNew
+
+Register-ScheduledTask -TaskName 'sysupdate' -Action $action -Trigger $trigger -Settings $settings `
+    -Description 'Weekly maintenance checks only. Logs to %LOCALAPPDATA%\sysupdate\logs.' `
+    -Force | Out-Null
+Write-Host "Registered weekly 'sysupdate' scheduled task (Sundays, 11:00)."
+{{- end -}}

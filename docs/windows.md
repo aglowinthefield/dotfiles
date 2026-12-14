@@ -56,6 +56,31 @@ so existing local hook settings are preserved and need updating separately.
 Use the [project Node setup](setup.md#project-node) when a repo pins Node;
 Scoop's unpinned Node is the default for other commands.
 
+## Weekly maintenance
+
+The `sysupdate` task runs on Sundays at 11:00. After reviewing the chezmoi
+preview, apply it to replace any existing task with the check-only definition.
+Task Scheduler records a nonzero result when a check fails. The log in
+`%LOCALAPPDATA%\sysupdate\logs` names the failed step without recording raw
+command output.
+
+Run the same checks or opt in to one maintenance action:
+
+```powershell
+& ~/.local/bin/sysupdate.ps1             # Check package status, dotfiles, Windows Update, and disk space
+& ~/.local/bin/sysupdate.ps1 -UpdateOnly # Upgrade installed packages and tools, including ones outside the manifest
+& ~/.local/bin/sysupdate.ps1 -CleanOnly  # Prune files without upgrading packages
+```
+
+The default checks use local Scoop manifests and the local chezmoi checkout.
+Run `winget upgrade` without `--all` to see the available WinGet upgrades.
+Chezmoi checks skip secret templates; use `chezmoi diff` and the dry run below
+before applying. Review and install Windows updates in Settings.
+
+Cleanup removes only top-level files older than 30 days in `~/scoop/cache` and
+older than 7 days in `%LOCALAPPDATA%\Temp`. It also prunes old sysupdate logs,
+keeping 12. It leaves subdirectories, links, system temp, and the recycle bin alone.
+
 ## Tiling desktop
 
 komorebi tiles windows, whkd sends it shortcuts, and YASB shows the workspaces
