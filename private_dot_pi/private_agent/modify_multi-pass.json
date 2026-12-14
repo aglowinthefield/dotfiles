@@ -16,4 +16,4 @@
 {{- if hasKey $s "chains" }}{{ $s = setValueAtPath "chains" $chains $s }}{{ end -}}
 {{- /* Nothing to drop: hand pi's own file back unchanged, so its key order
        and formatting don't show up as a diff on every apply. */ -}}
-{{ if and (.chezmoi.stdin | trim) (not $gone) }}{{ .chezmoi.stdin }}{{ else }}{{ toPrettyJson $s }}{{ end }}
+{{ if and (.chezmoi.stdin | trim) (not $gone) }}{{ .chezmoi.stdin }}{{ else }}{{ toPrettyJson $s }}{{ end -}}
