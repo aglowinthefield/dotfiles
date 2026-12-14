@@ -4,7 +4,6 @@ Machine choices live in `~/.config/chezmoi/chezmoi.toml`, under `[data]`:
 
 ```toml
 [data]
-vfox = false
 windowsDesktop = false
 windowsExtraApps = false
 windowsExtraFonts = false
@@ -54,6 +53,8 @@ and the currently Unix-only reviewr plugin configuration/keybinding. Agent
 hooks invoke Python directly with a machine-specific absolute script path.
 Claude and Codex hook settings are seeded only when absent (`create_` files),
 so existing local hook settings are preserved and need updating separately.
+Use the [project Node setup](setup.md#project-node) when a repo pins Node;
+Scoop's unpinned Node is the default for other commands.
 
 ## Tiling desktop
 
