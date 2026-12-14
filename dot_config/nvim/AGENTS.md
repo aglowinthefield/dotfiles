@@ -5,7 +5,7 @@
 - When working in the live config, find the source with `chezmoi source-path ~/.config/nvim`; edit the source worktree, not only deployed files.
 - Read `docs/neovim.md` in the source repository for setup, layout, formatting behavior, and platform requirements.
 - Run source commands below from the source worktree root, not this directory.
-- Review `chezmoi --source "$PWD" diff --recursive --include files --no-pager ~/.config/nvim` before applying from a worktree.
+- Review `chezmoi --source "$PWD" diff --recursive --include files,remove --no-pager ~/.config/nvim` before applying from a worktree.
 - Get approval before applying; use `chezmoi --source "$PWD" apply --include dirs,files ~/.config/nvim` to avoid unrelated dotfiles and scripts.
 - Preserve live-only changes when reconciling differences; do not overwrite them with older source files.
 
@@ -21,7 +21,7 @@
 - Keep Blink completion and Snacks navigation unless the user requests a replacement.
 - Preserve project-local Prettier/config resolution and ESLint fix ordering; see `lua/config/formatting.lua` and `lua/plugins/conform.lua`.
 - Keep autocmd groups reload-safe and optional tools capability-gated across macOS, Linux, and Windows.
-- Keep daily plugin updates backgrounded and disabled in headless, piped-input, and Git commit/rebase sessions.
+- Keep routine plugin updates and checks out of startup. Preserve bootstrap and missing-plugin installation; see `docs/neovim.md` for explicit update and rollback.
 - `lazy-lock.json` is deliberately unmanaged; do not add it to chezmoi source state.
 
 ## Checks
@@ -29,7 +29,7 @@
 | --- | --- |
 | Editor defaults and autocmds | `nvim --headless -u NONE -l tests/nvim/config.lua` |
 | Key mappings | `nvim --headless -u NONE -i NONE -l tests/nvim/keys.lua` |
-| Update scheduling | `nvim --headless -u NONE -l tests/nvim/auto-update.lua` |
+| No routine plugin updates on startup | `nvim --headless -u NONE -i NONE -l tests/nvim/startup.lua` |
 | Formatter selection | `nvim --headless -u NONE -l tests/nvim/formatting.lua` |
 | Platform and tool checks | `nvim --headless -u NONE -l tests/nvim/runtime.lua` |
 | Deployed config integration | `nvim --headless '+luafile tests/nvim/live.lua'` |

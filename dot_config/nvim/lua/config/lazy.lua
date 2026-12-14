@@ -22,9 +22,6 @@ vim.opt.rtp:prepend(lazypath)
 vim.g.mapleader = ","
 vim.g.maplocalleader = "\\"
 
--- Register startup hooks before lazy.nvim emits VeryLazy.
-require("config.auto-update").setup()
-
 -- lazy.nvim defaults GIT_SSH_COMMAND to a bare `ssh`, which overrides git's
 -- core.sshCommand. Git for Windows resolves that to its bundled ssh, which can't
 -- reach the agent's named pipe, so every clone fails with "Permission denied
@@ -51,7 +48,7 @@ require("lazy").setup({
   -- Configure any other settings here. See the documentation for more details.
   -- colorscheme that will be used when installing plugins.
   install = { colorscheme = { "compline" } },
-  -- Daily startup updates handle fetching; avoid a second periodic checker.
+  -- Keep update checks explicit. Startup can still install missing plugins.
   checker = { enabled = false },
   change_detection = {
     enabled = true,
