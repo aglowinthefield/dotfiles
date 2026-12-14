@@ -56,8 +56,11 @@
 {{- /* Model ladder: Ctrl+P cycles only these, and the model picks the effort,
        so /thinking is rarely needed. Opus is the daily driver; Sonnet, Kimi
        and Sol stay at medium for quick work and reviews; Fable and Astra are
-       for the hardest problems. Enforced so a model bump lands everywhere. */ -}}
-{{- $s = setValueAtPath "enabledModels" (list "anthropic/claude-opus-5-5" "anthropic/claude-sonnet-5-5" "openai/gpt-6.2-sol" "moonshotai/kimi-k3.1-pro" "anthropic/claude-fable-5-2" "openai/gpt-6.2-astra") $s -}}
+       for the hardest problems. Haiku and Luna are the small models for
+       mechanical subagents and waits. Subagents pick models from this list,
+       since the Codex account can't reach every model pi's catalog names.
+       Enforced so a model bump lands everywhere. */ -}}
+{{- $s = setValueAtPath "enabledModels" (list "anthropic/claude-opus-5-5" "anthropic/claude-sonnet-5-5" "anthropic/claude-haiku-5-5" "openai/gpt-6.2-sol" "openai/gpt-6-luna" "moonshotai/kimi-k3.1-pro" "anthropic/claude-fable-5-2" "openai/gpt-6.2-astra" "openai/gpt-6.3-astra") $s -}}
 {{- if not (hasKey $s "modelThinkingLevels") }}{{ $s = setValueAtPath "modelThinkingLevels" (dict "anthropic/claude-opus-5-5" "high" "anthropic/claude-fable-5-2" "xhigh" "openai/gpt-6.2-astra" "xhigh") $s }}{{ end -}}
 {{- /* The Unconscious Development Explorer greps and cites, so it runs on Sonnet instead of the session's model. */ -}}
 {{- $s = setValueAtPath "subagents.agentOverrides.explorer.model" "anthropic/claude-sonnet-5-5" $s -}}
