@@ -23,8 +23,7 @@ installation, setup installs missing PSFzf, CompletionPredictor, and PSReadLine
 modules for the current user, then installs herdr using its official stable
 installer if it is absent. Existing herdr installations are preserved.
 The existing macOS/Linux tmux configuration is preserved.
-Alacritty is no longer installed or configured on any platform. Shared palette
-assets live under `~/.local/share/terminal-palettes`; Ghostty tooling remains.
+Alacritty is no longer installed or configured on any platform.
 
 Optional bundles:
 

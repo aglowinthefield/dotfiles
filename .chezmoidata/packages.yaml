@@ -37,7 +37,6 @@ packages:
     - 'firefox'
     # Kitty's configured font. Install other fonts separately if needed.
     - 'font-geist-mono-nerd-font'
-    - 'visual-studio-code'
     - 'vlc'
 
   arch:

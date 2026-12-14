@@ -29,8 +29,6 @@ AppData
 {{- if ne .chezmoi.os "darwin" }}
 # StableBar is a macOS application.
 .config/stablebar
-# VS Code settings are laid out for the macOS Library path.
-Library
 # Homebrew only exists on the laptops; the aliases in here would be dead
 # commands on the servers and Windows.
 .config/fish/conf.d/40_darwin_alias.fish
@@ -61,8 +59,6 @@ bin
 .config/secrets.env
 # herdr ssh-status daemon talks to a unix socket
 bin/herdr-ssh-status.py
-# Shared palettes feed the Unix terminal converters, not Windows Terminal.
-.local/share/terminal-palettes
 # bat is not in the scoop/winget lists, so the config and its two token themes
 # would sit unread — and `bat cache --build` is not there to compile them.
 .config/bat
