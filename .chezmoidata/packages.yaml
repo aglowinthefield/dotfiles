@@ -197,8 +197,6 @@ packages:
     - 'ruby'
     - 'rustup'
     - 'sed'
-    # sqlite3 CLI for Charm's kanban-review-routing hook.
-    - 'sqlite'
     - 'starship'
     - 'stylua'
     - 'tree-sitter'
