@@ -42,7 +42,7 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 - Scripts and tools should return short summaries or filtered excerpts, never raw nested results or whole logs. Keep the error messages and paths you need to act on. Send long output to a file and read only the lines you need.
 
 ## Waiting
-- Don't block your own turn on anything that takes more than a couple of minutes (merge queues, deploys, CI, long verify runs): I can't talk to you while you block. Hand the wait to a subagent that wakes you when it finishes, or a background job that writes its exit code to a file, then return control. Give the child the exact condition, a bounded wait and what to report. When the wait ends, pick the task back up and carry it to landing.
+- Don't block your own turn on anything that takes more than about a minute (merge queues, deploys, CI, long verify runs): I can't talk to you while you block. Hand the wait to a subagent that wakes you when it finishes, or a background job that writes its exit code to a file, then return control. Give the child the exact condition, a bounded wait and what to report. When the wait ends, pick the task back up and carry it to landing.
 - Never wait with a fixed `sleep N`. Wait on the real condition: a command that blocks until it holds (many CLIs have a `--watch` or `--wait` flag) or one bounded poll loop, `timeout 300 sh -c 'until <check>; do sleep 2; done'`.
 
 ## Subagents
