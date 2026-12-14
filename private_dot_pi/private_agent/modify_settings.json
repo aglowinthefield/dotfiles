@@ -54,13 +54,13 @@
 {{- if not (hasKey $s "quietStartup") }}{{ $s = setValueAtPath "quietStartup" true $s }}{{ end -}}
 {{- if not (hasKey (get $s "warnings" | default dict) "anthropicExtraUsage") }}{{ $s = setValueAtPath "warnings.anthropicExtraUsage" false $s }}{{ end -}}
 {{- /* Model ladder: Ctrl+P cycles only these, and the model picks the effort,
-       so /thinking is rarely needed. Opus is the daily driver; Sonnet, Kimi
-       and Sol stay at medium for quick work and reviews; Fable and Astra are
+       so /thinking is rarely needed. Opus is the daily driver; Sonnet and Sol
+       stay at medium for quick work and reviews; Fable and Astra are
        for the hardest problems. Haiku and Luna are the small models for
        mechanical subagents and waits. Subagents pick models from this list,
        since the Codex account can't reach every model pi's catalog names.
        Enforced so a model bump lands everywhere. */ -}}
-{{- $s = setValueAtPath "enabledModels" (list "anthropic/claude-opus-5-5" "anthropic/claude-sonnet-5-5" "anthropic/claude-haiku-5-5" "openai/gpt-6.2-sol" "openai/gpt-6-luna" "moonshotai/kimi-k3.1-pro" "anthropic/claude-fable-5-2" "openai/gpt-6.2-astra" "openai/gpt-6.3-astra") $s -}}
+{{- $s = setValueAtPath "enabledModels" (list "anthropic/claude-opus-5-5" "anthropic/claude-sonnet-5-5" "anthropic/claude-haiku-5-5" "openai/gpt-6.2-sol" "openai/gpt-6-luna" "anthropic/claude-fable-5-2" "openai/gpt-6.2-astra" "openai/gpt-6.3-astra") $s -}}
 {{- if not (hasKey $s "modelThinkingLevels") }}{{ $s = setValueAtPath "modelThinkingLevels" (dict "anthropic/claude-opus-5-5" "high" "anthropic/claude-fable-5-2" "xhigh" "openai/gpt-6.2-astra" "xhigh") $s }}{{ end -}}
 {{- /* The Unconscious Development Explorer greps and cites, so it runs on Sonnet instead of the session's model. */ -}}
 {{- $s = setValueAtPath "subagents.agentOverrides.explorer.model" "anthropic/claude-sonnet-5-5" $s -}}
@@ -79,8 +79,8 @@
        missing key, and a partial file should fall back, not break apply.
        272k models keep the defaults. */ -}}
 {{- $o := dict "reserveTokens" 800000 "keepRecentTokens" 40000 -}}
-{{- $models := dict "anthropic" (list "claude-opus-5-5" "claude-sonnet-5-5" "claude-fable-5-2") "moonshotai" (list "kimi-k3.1-pro") -}}
-{{- $members := dict "anthropic" (list "anthropic" "anthropic-2") "moonshotai" (list "moonshotai") -}}
+{{- $models := dict "anthropic" (list "claude-opus-5-5" "claude-sonnet-5-5" "claude-fable-5-2") -}}
+{{- $members := dict "anthropic" (list "anthropic" "anthropic-2") -}}
 {{- $mp := joinPath .chezmoi.homeDir ".pi/agent/multi-pass.json" -}}
 {{- if stat $mp }}{{ $pooled := dict }}{{ range dig "pools" list (include $mp | fromJson) | default list }}{{ if kindIs "map" . }}{{ $b := get . "baseProvider" | toString }}{{ $ms := get . "members" | default list }}{{ if and (hasKey $models $b) $ms }}{{ $pooled = set $pooled $b (concat (get $pooled $b | default (list $b)) $ms) }}{{ end }}{{ end }}{{ end }}{{ $members = merge $pooled $members }}{{ end -}}
 {{- $co := dict -}}
