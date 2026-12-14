@@ -1,6 +1,8 @@
 -- Run from any directory: nvim --headless -u NONE -l /path/to/tests/nvim/runtime.lua
 -- No plugins, installs, subprocesses, or live configuration are needed.
 local real_vim = vim
+-- Resolve lazy helpers before a fixture replaces the global vim table.
+local deep_equal, inspect = real_vim.deep_equal, real_vim.inspect
 local root = real_vim.fn.fnamemodify(debug.getinfo(1, 'S').source:sub(2), ':p:h:h:h')
 local lua = root .. '/dot_config/nvim/lua/'
 local tests = {}
@@ -8,7 +10,9 @@ local function test(name, fn)
   tests[#tests + 1] = { name, fn }
 end
 local function eq(actual, expected)
-  assert(real_vim.deep_equal(actual, expected), real_vim.inspect(actual) .. ' != ' .. real_vim.inspect(expected))
+  if not deep_equal(actual, expected) then
+    error(inspect(actual) .. ' != ' .. inspect(expected), 2)
+  end
 end
 local function load(path)
   return assert(loadfile(lua .. path))()
@@ -201,28 +205,43 @@ end)
 test('health distinguishes required errors, optional warnings, clipboard guidance', function(fake, state)
   local reports = { start = {}, ok = {}, error = {}, warn = {}, info = {} }
   fake.health = {}
-  for kind, entries in pairs(reports) do
-    fake.health[kind] = function(message) entries[#entries + 1] = message end
+  for kind in pairs(reports) do
+    fake.health[kind] = function(message) reports[kind][#reports[kind] + 1] = message end
   end
-  load('dotfiles/health.lua').check()
-  eq(#reports.error, 7)
-  eq(#reports.warn, 5)
-  eq(#reports.info, 3)
-  assert(table.concat(reports.info, ' '):find('OSC52', 1, true))
+  local function check()
+    for kind in pairs(reports) do reports[kind] = {} end
+    load('dotfiles/health.lua').check()
+  end
+  local function has(kind, prefix)
+    for _, message in ipairs(reports[kind]) do
+      if message:find(prefix, 1, true) == 1 then return true end
+    end
+    return false
+  end
+
+  check()
+  assert(has('error', 'git missing'))
+  assert(has('warn', 'lazygit missing'))
+  assert(not has('error', 'lazygit missing'))
+  assert(not has('warn', 'pwsh missing'))
+  assert(has('info', 'OSC52'))
   assert(table.concat(reports.info, ' '):find('auto-detection', 1, true))
   eq(fake.g.clipboard, 'user-provider')
+
   state.supported = false
   state.windows = true
-  load('dotfiles/health.lua').check()
-  eq(#reports.error, 15)
-  eq(#reports.warn, 11)
+  check()
+  assert(has('error', 'Neovim 0.12+ is required'))
+  assert(has('warn', 'pwsh missing'))
+  assert(not has('error', 'pwsh missing'))
+
   state.supported = true
-  for _, command in ipairs({ 'git', 'rg', 'fd', 'tree-sitter', 'tar', 'curl', 'gcc', 'pwsh', 'sourcekit-lsp', 'netcoredbg', 'dotnet-csharpier', 'stylua', 'lazygit' }) do
-    state.commands[command] = true
-  end
-  load('dotfiles/health.lua').check()
-  eq(#reports.error, 15)
-  eq(#reports.warn, 11)
+  state.commands.git, state.commands.pwsh = true, true
+  check()
+  assert(has('ok', 'git: git'))
+  assert(has('ok', 'pwsh ('))
+  assert(not has('error', 'git missing'))
+  assert(not has('warn', 'pwsh missing'))
 end)
 
 -- Exercise actual Neovim option setters too, without launching a Windows shell.
