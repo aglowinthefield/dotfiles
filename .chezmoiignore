@@ -123,8 +123,9 @@ bin/herdr-ssh-status.py
 # Guidance for agents working on this source repo, not a dotfile. Without this
 # chezmoi would render it to ~/AGENTS.md, where it describes the wrong tree.
 AGENTS.md
-# Neovim verification and setup notes belong to the source repo, not $HOME.
-# Ignore the directories too, or chezmoi creates empty ~/docs and ~/tests.
+# Repository documentation and tests are not dotfiles. Ignore the directories
+# too, or chezmoi creates empty ~/docs and ~/tests.
+README.md
 tests
 tests/**
 docs
