@@ -22,7 +22,7 @@
     "fps": 240
   },
   "transparency": true,
-  "transparency_alpha": 190,
+  "transparency_alpha": 225,
   "ignore_rules": [
     {
       "kind": "Exe",
