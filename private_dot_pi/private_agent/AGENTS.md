@@ -28,6 +28,12 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 - Don't add speculative generality: no config knobs, extension points, or modes the task doesn't need.
 - No ratchets. Don't propose or add a baseline file, an allowed-violations list, a "count must not rise" gate, or a diff-only check as the way to adopt a rule. They leave an in-between state that blocks PRs on code they didn't write. Fix or narrowly exempt every existing violation, then enforce the rule outright. If the cleanup is too big for one change, split it per rule or per area and turn each check on as soon as its area reaches zero. Warn-only is fine while a cleanup runs, and a baseline you didn't create stays as you found it.
 
+## Testing
+- Maximize regression detection per second. Judge coverage by the failures the suite catches, not by test count or line coverage alone.
+- Test observable behaviour at the cheapest layer that reliably catches the regression. For every expensive test, name the failure a cheaper test would miss.
+- Before replacing tests, replay each distinct regression. Keep the original unless the replacement fails for the right reason and passes after the fix.
+- Measure speedups with the same behaviour covered. Count setup and retries, and don't count cached passes as faster tests.
+
 ## Shell
 - Snippets I'm meant to paste match my login shell. Check it before writing one: `getent passwd "$USER" | cut -d: -f7` on Linux, `dscl . -read ~ UserShell` on macOS. `$SHELL` in your environment may be the harness's shell, not mine. When another interpreter is needed, give an invocation that works from my shell and name the interpreter.
 - Commands you run yourself match your tool's actual shell. Keep existing script shebangs and repo-required languages.
