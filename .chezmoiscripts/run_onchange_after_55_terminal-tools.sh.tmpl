@@ -9,7 +9,8 @@
 # machine that means 1Password unlocked. Fail if cloning fails so chezmoi
 # retries on the next `chezmoi apply` once the key is available.
 #
-# Link only the tools and palettes used here.
+# Only the tmux palettes are linked, and only on Linux. kitty-palettes, which
+# converts this checkout's palettes, is managed by chezmoi in dot_local/bin.
 #
 # This only re-runs when the script below changes, so `git -C ~/code/terminal-tools
 # pull` is the way to take updates in between.
@@ -23,7 +24,7 @@ url="git@github.com:aglowinthefield/terminal-tools.git"
 # The repo was called alacritty-tools until it grew kitty and ghostty support.
 # Renaming it changes this script, so run_onchange re-runs everywhere; move an
 # existing checkout across rather than cloning a second one and orphaning the
-# first. install.sh below repoints the ~/.local/bin and palette symlinks.
+# first.
 old="$HOME/code/alacritty-tools"
 if [ -d "$old/.git" ] && [ ! -d "$repo/.git" ]; then
 	echo "terminal-tools: moving $old to $repo"
@@ -42,6 +43,9 @@ else
 	fi
 fi
 
+{{- if eq .chezmoi.os "linux" }}
+
+# tmux runs only on Linux.
 link_asset() {
 	src=$1 dest=$2
 	mkdir -p "$(dirname "$dest")"
@@ -53,8 +57,6 @@ link_asset() {
 	fi
 	ln -s "$src" "$dest"
 }
-{{- if eq .chezmoi.os "linux" }}
-# tmux runs only on Linux.
 for variant in dark light; do
 	link_asset "$repo/share/tmux/dotbar-$variant.conf" "$HOME/.tmux/dotbar-$variant.conf"
 done
@@ -63,8 +65,8 @@ done
 # The vendored palettes are TOML and kitty reads a flat .conf, so they
 # have to be converted before `kitten themes` can list them. kitty's own theme
 # repository has gruvbox, nord, kanagawa and the rest, but not token — that one
-# exists only here. Seeded from the same checkout install.sh just refreshed, so
-# it runs after it and is a skip rather than a failure when kitty is absent.
+# exists only here. chezmoi writes kitty-palettes before after-scripts run, so
+# it exists by now. Skipped rather than failed when kitty is absent.
 if command -v kitty >/dev/null 2>&1; then
 	"$HOME/.local/bin/kitty-palettes" ||
 		echo "kitty-palettes: could not convert palettes, kitty keeps its downloaded themes"
