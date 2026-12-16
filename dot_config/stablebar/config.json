@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Seb-GRAF/StableBar/v0.21.0/stablebar.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Seb-GRAF/StableBar/v0.22.0/stablebar.schema.json",
   "includes": [
     "widgets/weather.json"
   ],
@@ -12,7 +12,9 @@
     "keepWindowsClear": true,
     "keepNotificationsClear": true,
     "menuBarRevealDelay": 3000,
-    "appearance": null
+    "appearance": null,
+    "hideMenuBar": true,
+    "showOnFullScreen": true
   },
   "widgets": [
     {
@@ -36,7 +38,30 @@
     {
       "id": "menu-bar-items",
       "type": "menuBarItems",
-      "position": "right"
+      "position": "right",
+      "shown": [
+        "symbol",
+        {
+          "app": "mega.mac"
+        }
+      ],
+      "hidden": [
+        {
+          "app": "com.apple.controlcenter",
+          "item": "com.apple.menuextra.focusmode"
+        },
+        {
+          "app": "com.abueammar.tinycast"
+        },
+        {
+          "app": "com.apple.controlcenter",
+          "item": "com.apple.menuextra.sound"
+        },
+        {
+          "app": "com.apple.controlcenter",
+          "item": "com.apple.menuextra.clock"
+        }
+      ]
     },
     {
       "id": "quick-toggles",
@@ -177,7 +202,10 @@
     {
       "configuration": {
         "bar": {
-          "followsWallpaper": false
+          "followsWallpaper": false,
+          "glass": {
+            "enabled": false
+          }
         }
       },
       "name": "Compline edits",
