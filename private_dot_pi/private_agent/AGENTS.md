@@ -49,6 +49,8 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 
 ## Waiting
 - Don't block your own turn on anything that takes more than about a minute (merge queues, deploys, CI, long verify runs): I can't talk to you while you block. Hand the wait to a subagent that wakes you when it finishes, or a background job that writes its exit code to a file, then return control. Give the child the exact condition, a bounded wait and what to report. When the wait ends, pick the task back up and carry it to landing.
+- This rule moves long work off your turn; it never makes the work optional. A step the task or repo requires (a capture, a full verify run, a staging check) still gets done however long it takes. Don't skip it or list it as a known gap because it's slow.
+- In an unattended run, where no one is talking to you and ending your turn ends the run (a task-board card, a scheduled job), hand the long step to a subagent or background job the same way, then wait inside your turn for its result and carry on.
 - Never wait with a fixed `sleep N`. Wait on the real condition: a command that blocks until it holds (many CLIs have a `--watch` or `--wait` flag) or one bounded poll loop, `timeout 300 sh -c 'until <check>; do sleep 2; done'`.
 
 ## Subagents
