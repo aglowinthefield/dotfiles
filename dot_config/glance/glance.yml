@@ -21,7 +21,7 @@ pages:
             cache: 1m
             sites:
               - title: Beszel
-                url: https://yuzu.tail72fb46.ts.net:8443
+                url: https://yuzu.sorcery.network:8443
                 check-url: http://127.0.0.1:8090/api/health
                 icon: si:speedtest
 
@@ -32,7 +32,7 @@ pages:
               - title: This machine
                 links:
                   - title: Beszel charts
-                    url: https://yuzu.tail72fb46.ts.net:8443
+                    url: https://yuzu.sorcery.network:8443
                   - title: Tailscale admin
                     url: https://login.tailscale.com/admin/machines
               - title: Silk
