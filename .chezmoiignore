@@ -20,6 +20,8 @@ AppData
 .config/systemd
 {{- end }}
 {{- if ne .chezmoi.hostname "yuzu" }}
+# Only yuzu has the Neko Capital journal.
+.config/fish/functions/neko.fish
 # yuzu's tailnet landing page and metrics; see run_onchange_after_64_yuzu-dashboard.
 .config/glance
 .config/systemd/user/beszel-hub.service
