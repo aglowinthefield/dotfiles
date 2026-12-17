@@ -44,6 +44,12 @@
             "command": {{ if eq .chezmoi.os "windows" }}{{ printf "python \"%s/.agents/skills/clear-voice/scripts/pr-body-guard\"" .chezmoi.homeDir | toJson }}{{ else }}"python3 \"$HOME/.agents/skills/clear-voice/scripts/pr-body-guard\""{{ end }},
             "timeout": 10,
             "statusMessage": "PR body humanizer gate"
+          },
+          {
+            "type": "command",
+            "command": {{ if eq .chezmoi.os "windows" }}{{ printf "node \"%s/.local/bin/grep-guard.mjs\"" .chezmoi.homeDir | toJson }}{{ else }}"node \"$HOME/.local/bin/grep-guard.mjs\""{{ end }},
+            "timeout": 10,
+            "statusMessage": "Shell grep guard"
           }
         ]
       },
