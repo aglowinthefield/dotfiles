@@ -23,6 +23,8 @@ From the repo root, run `fnm install` if the version in `.nvmrc` or `.node-versi
 is missing. Check the version before running project commands.
 
 On macOS and Linux, put `~/.local/share/node-shims` first on the agent's `PATH`.
+Pi does this with `shellCommandPrefix` in its settings, since its launcher puts
+its own Node first.
 The shims honor the nearest numeric pin, fail if that version is missing, and
 use the next executable on `PATH` if there's no pin. To check without shell startup:
 

@@ -46,6 +46,13 @@
 {{- $s = setValueAtPath "defaultModel" "claude-opus-5-5" $s -}}
 {{- /* Restore the shell on exit instead of printing the fullscreen UI. */ -}}
 {{- $s = setValueAtPath "fullscreenExitOutput" "resume-hint" $s -}}
+{{- /* Bash commands use the repo's pinned Node. Pi's launcher puts its own
+       bundled Node (pi-node) first on PATH, ahead of node-shims, so agents got
+       v22 in repos pinning 24. node-shims follows the nearest .nvmrc; in a repo
+       with no pin it falls through to fnm's default, not pi's Node. Only the
+       bash tool gets this, so pi itself keeps running on pi-node. Windows has
+       no node-shims. */ -}}
+{{- if ne .chezmoi.os "windows" }}{{ $s = setValueAtPath "shellCommandPrefix" "export PATH=\"$HOME/.local/share/node-shims:${FNM_DIR:-$HOME/.local/share/fnm}/aliases/default/bin:$PATH\"" $s }}{{ end -}}
 {{- /* No install ping to pi.dev. */ -}}
 {{- $s = setValueAtPath "enableInstallTelemetry" false $s -}}
 {{- /* Seeded, not enforced: hide the startup splash and the per-session
