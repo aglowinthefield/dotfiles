@@ -37,7 +37,7 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 ## Shell
 - Snippets I'm meant to paste match my login shell. Check it before writing one: `getent passwd "$USER" | cut -d: -f7` on Linux, `dscl . -read ~ UserShell` on macOS. `$SHELL` in your environment may be the harness's shell, not mine. When another interpreter is needed, give an invocation that works from my shell and name the interpreter.
 - Commands you run yourself match your tool's actual shell. Keep existing script shebangs and repo-required languages.
-- Search with your harness's search tool or `rg`, never shell `grep`: pipe output to `rg PATTERN`, and drop `-r` since rg recurses and respects .gitignore. `git grep` is fine. A guard blocks shell grep where one is installed; add `# grep-ok` to the command only when POSIX grep is truly required (a remote host without rg, a portable script).
+- Search files with your harness's search tool or `rg`, never `grep -r`: rg skips .gitignored trees like node_modules, so it finishes in milliseconds where grep -r can take minutes. Grep on piped output or named files is fine. A guard blocks recursive grep where one is installed; add `# grep-ok` to the command only when POSIX grep is truly required (a remote host without rg, a portable script).
 
 ## Dotfiles
 - Before editing a config file in `$HOME`, check whether a dotfiles manager owns it. If one does, edit its source and follow the skill for that manager.

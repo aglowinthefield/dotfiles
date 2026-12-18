@@ -9,10 +9,12 @@
 //   grep-guard.mjs                 read a Claude Code PreToolUse event on stdin
 //   grep-guard.mjs stats           blocks per session, to see whether agents learn the rule
 //
-// grep, egrep, fgrep and zgrep are blocked where they run as a command: at the start of a line,
-// after | ; & ( or a backtick, or after xargs. git grep and pgrep pass. A command that really
-// needs POSIX grep (a remote host without rg, a script that must stay portable) passes when it
-// contains the comment `# grep-ok`.
+// Only recursive grep is blocked: grep, egrep, fgrep or zgrep run as a command (at the start of a
+// line, after | ; & ( or a backtick, or after xargs) with -r, -R or --recursive. That is where rg
+// wins: it skips .gitignored trees like node_modules and .worktrees, so a repo-wide search takes
+// milliseconds instead of minutes and returns source hits instead of vendored ones. Grep on stdin or
+// named files runs the same either way, so it passes. A command that really needs POSIX grep (a
+// remote host without rg, a portable script) passes when it contains the comment `# grep-ok`.
 //
 // Every block appends one line to $XDG_STATE_HOME/grep-guard.log (~/.local/state when unset):
 // time, harness, session, cwd, command.
@@ -21,17 +23,16 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const GREP = /(?:^|[\n|;&(`]|\bxargs(?:\s+-\S+)*)\s*(?:sudo\s+|env\s+|command\s+)?[efz]?grep(?=\s|$)/;
+const GREP = /(?:^|[\n|;&(`]|\bxargs(?:\s+-\S+)*)\s*(?:sudo\s+|env\s+|command\s+)?[efz]?grep\s[^\n|;&]*?(?<=\s)(?:-[a-zA-Z]*[rR][a-zA-Z]*|--recursive|--dereference-recursive)(?=\s|$)/;
 const LOG = join(process.env.XDG_STATE_HOME || join(homedir(), ".local", "state"), "grep-guard.log");
 
 /** Return why `command` is blocked, or null if it may run. */
 export function reason(command) {
   if (typeof command !== "string" || command.includes("# grep-ok") || !GREP.test(command)) return null;
   return [
-    "Shell grep is blocked: search with ripgrep instead.",
+    "Recursive grep is blocked: search files with ripgrep instead.",
     "- Searching files: use the Grep tool, or `rg PATTERN [PATH]` (recursive, respects .gitignore).",
-    "- Filtering output: pipe to `rg PATTERN` (same as grep for -i, -v, -c, -n, -l, -o, -w, -E, -F, -A/-B/-C, -e).",
-    "- rg recurses by default, so drop -r. To include ignored and hidden files, add -uu.",
+    "- rg recurses and skips .gitignored files by default, so drop -r and any --exclude-dir. To search ignored and hidden files too, add -uu.",
     "Add `# grep-ok` to the command only when POSIX grep is truly required (remote host without rg, portable script).",
   ].join("\n");
 }
