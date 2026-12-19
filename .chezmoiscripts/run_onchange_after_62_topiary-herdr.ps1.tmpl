@@ -1,6 +1,7 @@
 {{- if eq .chezmoi.os "windows" -}}
-# Topiary's Herdr pane on Windows. The Topiary server runs on the home server, which this
-# machine reaches over Tailscale, so the CLI is pointed there. The CLI needs only
+# Topiary's Herdr pane on Windows. The Topiary server is reached over Tailscale at
+# topiary.sorcery.network, so the CLI is pointed there. The scheme is spelled out because
+# an address without one gets port 4317, which the HTTPS front door doesn't serve. The CLI needs only
 # Node and Topiary's source, so a plain clone without npm install is enough, and
 # a topiary.cmd beside npm's global shims starts it as `npm link` would.
 # Restart Herdr after the first apply so its plugins see the new variables, then
@@ -9,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 {{ template "scoop-path.ps1" . }}
 $env:PATH = [Environment]::GetEnvironmentVariable('Path', 'User') + ';' + $env:PATH
 
-[Environment]::SetEnvironmentVariable('TOPIARY_URL', 'mochi', 'User')
+[Environment]::SetEnvironmentVariable('TOPIARY_URL', 'https://topiary.sorcery.network', 'User')
 [Environment]::SetEnvironmentVariable('TOPIARY_ALLOW_REMOTE', '1', 'User')
 
 # An existing checkout is left alone: it may hold work in progress.
