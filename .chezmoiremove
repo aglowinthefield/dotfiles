@@ -68,3 +68,8 @@ Library/LaunchAgents/com.aglowinthefield.agent-skills-sync.plist
 # The daily Docker volume prune job was dropped with Colima. Deleting the plist
 # stops it loading at the next login.
 Library/LaunchAgents/com.tauty.docker-volume-prune.plist
+
+# pi-subagents 0.91 dropped the 30-minute kill for interactive background runs
+# and sends a check-in every 30 minutes instead. The 3-hour timeoutMs here was
+# the workaround for that kill, and any timeoutMs turns the check-ins off.
+.pi/agent/extensions/subagent/config.json

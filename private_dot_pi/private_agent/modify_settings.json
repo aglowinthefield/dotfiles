@@ -71,8 +71,11 @@
        Enforced so a model bump lands everywhere. */ -}}
 {{- $s = setValueAtPath "enabledModels" (list "anthropic/claude-opus-5-5" "anthropic/claude-sonnet-5-5" "anthropic/claude-haiku-5-5" "openai/gpt-6.2-sol" "openai/gpt-6-luna" "anthropic/claude-fable-5-2" "openai/gpt-6.2-astra" "openai/gpt-6.3-astra" "google-ai-ultra/gemini-4-neon") $s -}}
 {{- if not (hasKey $s "modelThinkingLevels") }}{{ $s = setValueAtPath "modelThinkingLevels" (dict "anthropic/claude-opus-5-5" "high" "anthropic/claude-fable-5-2" "xhigh" "openai/gpt-6.2-astra" "xhigh") $s }}{{ end -}}
-{{- /* The Unconscious Development Explorer greps and cites, so it runs on Sonnet instead of the session's model. */ -}}
-{{- $s = setValueAtPath "subagents.agentOverrides.explorer.model" "anthropic/claude-sonnet-5-5" $s -}}
+{{- /* The scout greps and cites, so it runs on Sonnet instead of the session's model.
+       The override used to be keyed "explorer", which no pi-subagents agent is
+       named or aliased, so it never applied; drop that stale key. */ -}}
+{{- $s = setValueAtPath "subagents.agentOverrides" (unset (dig "subagents" "agentOverrides" dict $s) "explorer") $s -}}
+{{- $s = setValueAtPath "subagents.agentOverrides.scout.model" "anthropic/claude-sonnet-5-5" $s -}}
 {{- /* Cost visibility: say when a turn re-bills the prompt cache, and what
        cache warming and compaction cost. Seeded. */ -}}
 {{- range list "cacheMisses" "cacheWarming" "compactionCosts" }}{{ if not (hasKey (get $s "notices" | default dict) .) }}{{ $s = setValueAtPath (printf "notices.%s" .) true $s }}{{ end }}{{ end -}}
