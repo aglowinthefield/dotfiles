@@ -43,7 +43,7 @@
 {{- /* Editor validation and completion, and a key reference for readers. */ -}}
 {{- $s = setValueAtPath "$schema" "https://pi.dev/schemas/settings.schema.json" $s -}}
 {{- $s = setValueAtPath "defaultProvider" "anthropic" $s -}}
-{{- $s = setValueAtPath "defaultModel" "claude-opus-5-5" $s -}}
+{{- $s = setValueAtPath "defaultModel" "claude-opus-5-6" $s -}}
 {{- /* Restore the shell on exit instead of printing the fullscreen UI. */ -}}
 {{- $s = setValueAtPath "fullscreenExitOutput" "resume-hint" $s -}}
 {{- /* Bash commands use the repo's pinned Node. Pi's launcher puts its own
@@ -69,13 +69,13 @@
        Subagents pick models from this list,
        since the Codex account can't reach every model pi's catalog names.
        Enforced so a model bump lands everywhere. */ -}}
-{{- $s = setValueAtPath "enabledModels" (list "anthropic/claude-opus-5-5" "anthropic/claude-sonnet-5-5" "anthropic/claude-haiku-5-5" "openai/gpt-6.2-sol" "openai/gpt-6-luna" "anthropic/claude-fable-5-2" "openai/gpt-6.2-astra" "openai/gpt-6.3-astra" "google-ai-ultra/gemini-4-neon") $s -}}
-{{- if not (hasKey $s "modelThinkingLevels") }}{{ $s = setValueAtPath "modelThinkingLevels" (dict "anthropic/claude-opus-5-5" "high" "anthropic/claude-fable-5-2" "xhigh" "openai/gpt-6.2-astra" "xhigh") $s }}{{ end -}}
+{{- $s = setValueAtPath "enabledModels" (list "anthropic/claude-opus-5-6" "anthropic/claude-sonnet-5-6" "anthropic/claude-haiku-5-5" "openai/gpt-6.2-sol" "openai/gpt-6-luna" "anthropic/claude-fable-5-2" "openai/gpt-6.2-astra" "openai/gpt-6.3-astra" "google-ai-ultra/gemini-4-neon") $s -}}
+{{- if not (hasKey $s "modelThinkingLevels") }}{{ $s = setValueAtPath "modelThinkingLevels" (dict "anthropic/claude-opus-5-6" "high" "anthropic/claude-fable-5-2" "xhigh" "openai/gpt-6.2-astra" "xhigh") $s }}{{ end -}}
 {{- /* The scout greps and cites, so it runs on Sonnet instead of the session's model.
        The override used to be keyed "explorer", which no pi-subagents agent is
        named or aliased, so it never applied; drop that stale key. */ -}}
 {{- $s = setValueAtPath "subagents.agentOverrides" (unset (dig "subagents" "agentOverrides" dict $s) "explorer") $s -}}
-{{- $s = setValueAtPath "subagents.agentOverrides.scout.model" "anthropic/claude-sonnet-5-5" $s -}}
+{{- $s = setValueAtPath "subagents.agentOverrides.scout.model" "anthropic/claude-sonnet-5-6" $s -}}
 {{- /* Cost visibility: say when a turn re-bills the prompt cache, and what
        cache warming and compaction cost. Seeded. */ -}}
 {{- range list "cacheMisses" "cacheWarming" "compactionCosts" }}{{ if not (hasKey (get $s "notices" | default dict) .) }}{{ $s = setValueAtPath (printf "notices.%s" .) true $s }}{{ end }}{{ end -}}
@@ -89,9 +89,10 @@
        create_multi-pass.json only seeds it; a base with no pool there keeps
        the list below. Keys are read with get/dig because templates fail on a
        missing key, and a partial file should fall back, not break apply.
-       272k models keep the defaults. */ -}}
+       272k models keep the defaults. The 5.5 keys stay while resumed
+       sessions still run on 5.5. */ -}}
 {{- $o := dict "reserveTokens" 800000 "keepRecentTokens" 40000 -}}
-{{- $models := dict "anthropic" (list "claude-opus-5-5" "claude-sonnet-5-5" "claude-fable-5-2") "google-ai-ultra" (list "gemini-4-neon") -}}
+{{- $models := dict "anthropic" (list "claude-opus-5-6" "claude-sonnet-5-6" "claude-opus-5-5" "claude-sonnet-5-5" "claude-fable-5-2") "google-ai-ultra" (list "gemini-4-neon") -}}
 {{- $members := dict "anthropic" (list "anthropic" "anthropic-2") "google-ai-ultra" (list "google-ai-ultra") -}}
 {{- $mp := joinPath .chezmoi.homeDir ".pi/agent/multi-pass.json" -}}
 {{- if stat $mp }}{{ $pooled := dict }}{{ range dig "pools" list (include $mp | fromJson) | default list }}{{ if kindIs "map" . }}{{ $b := get . "baseProvider" | toString }}{{ $ms := get . "members" | default list }}{{ if and (hasKey $models $b) $ms }}{{ $pooled = set $pooled $b (concat (get $pooled $b | default (list $b)) $ms) }}{{ end }}{{ end }}{{ end }}{{ $members = merge $pooled $members }}{{ end -}}
