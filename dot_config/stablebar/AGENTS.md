@@ -22,11 +22,11 @@
 - `layout` and `popup.layout` compose fields and containers; colors use hex with alpha last, measurements use points, and icons use SF Symbols.
 
 ## Widget architecture
-- Seven local built-ins cover audio, menu-bar items, quick toggles, battery, clock, system stats, and workspaces (from Spaces).
+- Eight local built-ins cover coding agents (Pi reports through `~/.pi/agent/extensions/stablebar-agents.ts`), audio, menu-bar items, quick toggles, battery, clock, system stats, and workspaces (from Spaces).
 - `weather` is a local widget, not a package: `widgets/weather.json` plus `widgets/weather.sh` read Open-Meteo for New Paltz (imperial, right side on built-in/monitor/vertical displays). The Store package used wttr.in, which times out for hours. Change place or units in the `environment` block of `weather.json`.
 - `pomodoro` is a local widget on the left: `widgets/pomodoro.json` plus `widgets/pomodoro.sh`. Click starts or pauses, right-click opens its popup. Lengths in minutes are in its `environment` block; its state is in `~/.local/state/stablebar/pomodoro`.
 - Store packages are upstream code, so this source keeps none of their files: `config.json` pins each package's ID, version and settings, and StableBar installs the files into `packages/`. On a new machine, run `StableBar --install-package <id>` for each entry in `packages`.
-- Installed: `now-playing` (Compact template, center override), `ai-usage` (Claude week only, plus the `~/.claude-legacy` account, and Codex).
+- Installed: `now-playing` (Compact template, left override), `ai-usage` (Claude week only, plus the `~/.claude-legacy` account, and Codex).
 - `ai-usage` caches responses in `ai-usage-*.json` beside `config.json`; those hold account IDs and email, so they stay out of this public source.
 - `packages/compline/1.0.1` is the one package this source keeps: a hand-written theme (Compline by night, Lauds by day, palette from joshuablais/compline) with no Store origin. Installed versions are immutable, so change a color by adding the next version and pointing `theme.version` at it.
 - Never edit installed package files; put local customization in root settings or overrides.

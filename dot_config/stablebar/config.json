@@ -19,6 +19,11 @@
   },
   "widgets": [
     {
+      "id": "agents",
+      "type": "agents",
+      "position": "left"
+    },
+    {
       "id": "sound",
       "type": "audio",
       "position": "right",
@@ -157,8 +162,9 @@
   ],
   "widgetOrder": [
     "pomodoro",
-    "now-playing",
     "widget-9a1a29b5",
+    "now-playing",
+    "agents",
     "weather",
     "sound",
     "battery",
@@ -169,7 +175,7 @@
   ],
   "widgetOverrides": {
     "now-playing": {
-      "position": "notchLeft"
+      "position": "left"
     },
     "ai-usage": {
       "enabled": true,
