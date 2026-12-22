@@ -38,7 +38,7 @@
 {{- /* Every machine gets the same plugins. Packages a machine adds itself
        (local paths, experiments) stay; uninstall one everywhere by moving
        it to the strip list above. */ -}}
-{{- range list "npm:@gotgenes/pi-anthropic-auth" "git:github.com/aglowinthefield/pi-multi-pass@session-start-balance" "npm:pi-notify" "git:github.com/aglowinthefield/pi-job-progress" $imp "npm:pi-subagents" "git:github.com/johnlindquist/pi-emphasis" "git:github.com/aglowinthefield/pi-open-pr" "npm:pi-intercom" "npm:pi-vim" }}{{ if not (or (has . $keep) (has . $strip)) }}{{ $keep = append $keep . }}{{ end }}{{ end -}}
+{{- range list "npm:@gotgenes/pi-anthropic-auth" "git:github.com/aglowinthefield/pi-multi-pass@session-start-balance" "npm:pi-notify" "npm:pi-context-view" "git:github.com/aglowinthefield/pi-job-progress" $imp "npm:pi-subagents" "git:github.com/johnlindquist/pi-emphasis" "git:github.com/aglowinthefield/pi-open-pr" "npm:pi-intercom" "npm:pi-vim" }}{{ if not (or (has . $keep) (has . $strip)) }}{{ $keep = append $keep . }}{{ end }}{{ end -}}
 {{- $s = setValueAtPath "packages" $keep $s -}}
 {{- /* Editor validation and completion, and a key reference for readers. */ -}}
 {{- $s = setValueAtPath "$schema" "https://pi.dev/schemas/settings.schema.json" $s -}}
@@ -60,12 +60,17 @@
        /settings alone. */ -}}
 {{- if not (hasKey $s "quietStartup") }}{{ $s = setValueAtPath "quietStartup" true $s }}{{ end -}}
 {{- if not (hasKey (get $s "warnings" | default dict) "anthropicExtraUsage") }}{{ $s = setValueAtPath "warnings.anthropicExtraUsage" false $s }}{{ end -}}
+{{- /* Trust every project without asking. This skips pi's prompt before it
+       loads a repo's own settings and extensions. Seeded, so a machine set to
+       "ask" keeps it. */ -}}
+{{- if not (hasKey $s "defaultProjectTrust") }}{{ $s = setValueAtPath "defaultProjectTrust" "always" $s }}{{ end -}}
 {{- /* Model ladder: Ctrl+P cycles only these, and the model picks the effort,
        so /thinking is rarely needed. Opus is the daily driver, at medium;
        Sonnet and Sol stay at medium for quick work, reviews and mechanical
        subagents; Fable and Astra are for the hardest problems.
        Gemini 4 Neon runs on the Google AI Ultra plan (/login google-ai-ultra),
-       a third family for reviews. Subagents pick models from this list, since the Codex account can't reach every model pi's catalog names.
+       a third family for reviews. Subagents pick models from this list, since
+       the Codex account can't reach every model pi's catalog names.
        Enforced so a model bump lands everywhere. */ -}}
 {{- $s = setValueAtPath "enabledModels" (list "anthropic/claude-opus-5-6" "anthropic/claude-sonnet-5-6" "openai/gpt-6.2-sol" "anthropic/claude-fable-5-2" "openai/gpt-6.3-astra" "google-ai-ultra/gemini-4-neon") $s -}}
 {{- if not (hasKey $s "modelThinkingLevels") }}{{ $s = setValueAtPath "modelThinkingLevels" (dict "anthropic/claude-opus-5-6" "medium" "anthropic/claude-fable-5-2" "xhigh") $s }}{{ end -}}
