@@ -2,7 +2,8 @@
   "$schema": "https://raw.githubusercontent.com/Seb-GRAF/StableBar/v0.22.0/stablebar.schema.json",
   "includes": [
     "widgets/weather.json",
-    "widgets/pomodoro.json"
+    "widgets/pomodoro.json",
+    "widgets/headscale.json"
   ],
   "theme": {
     "id": "compline",
@@ -162,6 +163,7 @@
   ],
   "widgetOrder": [
     "pomodoro",
+    "headscale",
     "widget-9a1a29b5",
     "now-playing",
     "agents",

@@ -1,0 +1,41 @@
+{
+  "widgets": [
+    {
+      "id": "headscale",
+      "type": "script",
+      "position": "left",
+      "command": "~/.config/stablebar/widgets/headscale.sh",
+      "interval": 15,
+      "events": ["wake", "wifiChange"],
+      "icon": "lock.shield",
+      "popup": {
+        "dismissOnAction": false,
+        "style": { "width": 250 },
+        "layout": {
+          "type": "column",
+          "children": [
+            { "type": "text", "text": "Headscale", "role": "heading" },
+            { "type": "field", "field": "status", "role": "secondary" },
+            {
+              "type": "row",
+              "hideWhenEmpty": "exit",
+              "children": [
+                { "type": "text", "text": "Exit node", "role": "key" },
+                { "type": "field", "field": "exit", "role": "value", "alignment": "trailing" }
+              ]
+            },
+            {
+              "type": "row",
+              "hideWhenEmpty": "ip",
+              "children": [
+                { "type": "text", "text": "This Mac", "role": "key" },
+                { "type": "field", "field": "ip", "role": "value", "alignment": "trailing" }
+              ]
+            },
+            { "type": "field", "field": "action", "role": "button", "alignment": "center", "hideWhenEmpty": "action", "onClickField": "run" }
+          ]
+        }
+      }
+    }
+  ]
+}
