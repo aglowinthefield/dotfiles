@@ -1,0 +1,69 @@
+{
+  "widgets": [
+    {
+      "id": "pomodoro",
+      "type": "script",
+      "position": "left",
+      "command": "~/.config/stablebar/widgets/pomodoro.sh",
+      "interval": 3600,
+      "events": ["wake"],
+      "icon": "timer",
+      "environment": {
+        "FOCUS": "25",
+        "BREAK": "5",
+        "LONG_BREAK": "15"
+      },
+      "onClick": "~/.config/stablebar/widgets/pomodoro.sh toggle",
+      "actions": { "rightClick": "\"$STABLEBAR\" --popup pomodoro" },
+      "hoverLayout": {
+        "type": "row",
+        "style": { "spacing": 8 },
+        "children": [
+          { "type": "field", "field": "title" },
+          { "type": "field", "field": "detail", "role": "secondary" },
+          { "type": "field", "field": "dots", "role": "secondary" }
+        ]
+      },
+      "overlay": {
+        "type": "progress",
+        "source": "progress",
+        "hideWhenEmpty": "active",
+        "height": 2,
+        "role": "meter"
+      },
+      "popup": {
+        "dismissOnAction": false,
+        "style": { "width": 230 },
+        "layout": {
+          "type": "column",
+          "children": [
+            {
+              "type": "row",
+              "children": [
+                { "type": "field", "field": "title", "role": "heading" },
+                { "type": "field", "field": "remaining", "hideWhenEmpty": "remaining", "role": "heading", "alignment": "trailing" }
+              ]
+            },
+            { "type": "field", "field": "detail", "role": "secondary" },
+            {
+              "type": "row",
+              "children": [
+                { "type": "field", "field": "dots" },
+                { "type": "field", "field": "today", "role": "secondary", "alignment": "trailing" }
+              ]
+            },
+            {
+              "type": "row",
+              "style": { "spacing": 6 },
+              "children": [
+                { "type": "field", "field": "action", "role": "button", "alignment": "center", "onClick": "~/.config/stablebar/widgets/pomodoro.sh toggle" },
+                { "type": "text", "text": "Skip", "role": "button", "alignment": "center", "hideWhenEmpty": "active", "onClick": "~/.config/stablebar/widgets/pomodoro.sh skip" },
+                { "type": "text", "text": "Reset", "role": "button", "alignment": "center", "hideWhenEmpty": "active", "onClick": "~/.config/stablebar/widgets/pomodoro.sh reset" }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

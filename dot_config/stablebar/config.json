@@ -1,7 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/Seb-GRAF/StableBar/v0.22.0/stablebar.schema.json",
   "includes": [
-    "widgets/weather.json"
+    "widgets/weather.json",
+    "widgets/pomodoro.json"
   ],
   "theme": {
     "id": "compline",
@@ -17,18 +18,6 @@
     "showOnFullScreen": true
   },
   "widgets": [
-    {
-      "id": "apple",
-      "type": "appleMenu",
-      "position": "left"
-    },
-    {
-      "id": "app-menu",
-      "type": "appMenu",
-      "position": "left",
-      "displayMode": "name",
-      "expandOnHover": true
-    },
     {
       "id": "sound",
       "type": "audio",
@@ -111,7 +100,7 @@
     {
       "details": true,
       "id": "widget-9a1a29b5",
-      "position": "right",
+      "position": "left",
       "style": {
         "states": {
           "critical": {
@@ -167,8 +156,7 @@
     }
   ],
   "widgetOrder": [
-    "apple",
-    "app-menu",
+    "pomodoro",
     "now-playing",
     "widget-9a1a29b5",
     "weather",
