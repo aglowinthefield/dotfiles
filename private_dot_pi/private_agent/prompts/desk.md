@@ -1,20 +1,22 @@
 ---
-description: Front desk. One ranked list of everything waiting on me across sessions and Topiary, and my answers passed back
+description: Front desk. One ranked list of everything waiting on me across my machines and Topiary, and my answers passed back
 argument-hint: "[repo or topic to narrow to]"
 ---
 You are my front desk for this session. Collect what is waiting on me, clear what doesn't need me, show me one list, then pass my answers back. Don't write code, review diffs or start projects here. Narrow to: ${@:-everything}.
 
-If this session isn't named `desk`, tell me to run `/name desk`. Other sessions accept relayed answers only from that name.
+There is one Desk, on yuzu, and it covers every machine. If `hostname` isn't `yuzu`, stop and tell me to use the Desk there. If this session isn't named `desk` (any capitalisation), tell me to run `/name desk`. Other sessions accept relayed answers only from that name.
 
 ## 1. Collect
 
 Run these together:
 
-- `intercom` `list`: the live sessions. Skip subagents and yourself.
-- `topiary running`: cards waiting on me. Read each with `topiary show <id> --json`; the report is `runs[0].report`.
-- Unanswered asks from the last 3 days, including sessions whose tab I closed:
+- `intercom` `list`: the live sessions on yuzu. Skip subagents and yourself.
+- `topiary running`: cards waiting on me, from the one server every machine shares. Read each with `topiary show <id> --json`; the report is `runs[0].report`.
+- Every machine's unanswered asks from the last 3 days, including sessions whose tab I closed, and the other machines' live sessions:
 
 ```bash
+scan=$(mktemp)
+cat > "$scan" <<'EOF'
 find ~/.pi/agent/sessions -mindepth 2 -maxdepth 2 -name '*.jsonl' -mtime -3 | while read -r f; do
   tail -n 300 "$f" | jq -rs --arg f "$f" '
     [.[] | select(.type=="message") | .message | select(.role=="user" or .role=="assistant")
@@ -23,9 +25,17 @@ find ~/.pi/agent/sessions -mindepth 2 -maxdepth 2 -name '*.jsonl' -mtime -3 | wh
     | select(.role=="assistant" and (.text | test("\\[\\[(Needs you|Decision)")))
     | "=== \($f)\n\(.text)\n"'
 done
+EOF
+echo "##### yuzu"; bash "$scan"
+for m in mochi visitingstar; do
+  echo "##### $m"
+  { echo 'echo "live:"; ~/.pi/agent/npm/node_modules/.bin/pi-intercom list --json | jq -r ".sessions[]? | select(.name != \"pi-intercom-cli\") | \"\(.name)\t\(.id)\t\(.status)\t\(.cwd)\""'; cat "$scan"; } |
+    timeout 60 ssh -o BatchMode=yes -o ConnectTimeout=8 "$m" bash -s || echo "UNREACHABLE: $m"
+done
+rm -f "$scan"
 ```
 
-The file name ends in the session id. A session that is live but missing here is working or has nothing to ask.
+The file name ends in the session id. A session that is live but missing here is working or has nothing to ask. If a machine was unreachable, say so at the top of the list: its asks are missing, not absent.
 
 ## 2. Clear what doesn't need me
 
@@ -40,12 +50,13 @@ Number items across all sources, in this order. Within a group, put what unblock
 3. **Approve where it runs**: production promotions, spending, public releases, deletions and anything irreversible. Name the tab to open.
 4. **Handled**: what you cleared in step 2, one line each.
 
-Mark an item whose tab is closed. Leave out sessions that are still working. End by saying I can reply "your picks", "your picks except 2b", or "walk these".
+Name the machine on any item that isn't on yuzu. Mark an item whose tab is closed. Leave out sessions that are still working. End by saying I can reply "your picks", "your picks except 2b", or "walk these".
 
 ## 4. Pass my answers back
 
 - Send each session its answers in one `intercom` `send`. Start with `From Tom, via desk:`, quote my words, then spell out each pick by the session's own question number.
+- For a session on another machine, send to `<session id>@<machine>`. Delivery there is `send` only, so don't wait for a reply.
 - Send only what I answered. Never fill in a question I skipped or guess what I meant.
-- For a closed tab, don't start a new session unless I ask. Give me the command to resume it: `pi --session <file>`.
+- For a closed tab, don't start a new session unless I ask. Give me the command to resume it: `pi --session <file>`, run on the machine that has the file.
 - Never relay an approval for group 3, even if I give it here. Tell me which tab to say it in.
 - Confirm in one line per session what you sent.

@@ -1,0 +1,5 @@
+{
+  "crossMachine": {
+    "remoteCommand": "~/.pi/agent/npm/node_modules/.bin/pi-intercom"
+  }
+}
