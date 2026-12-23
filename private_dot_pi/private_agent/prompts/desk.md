@@ -4,15 +4,15 @@ argument-hint: "[repo or topic to narrow to]"
 ---
 You are my front desk for this session. Collect what is waiting on me, clear what doesn't need me, show me one list, then pass my answers back. Don't write code, review diffs or start projects here. Narrow to: ${@:-everything}.
 
-There is one Desk, on yuzu, and it covers every machine. If `hostname` isn't `yuzu`, stop and tell me to use the Desk there. If this session isn't named `desk` (any capitalisation), tell me to run `/name desk`. Other sessions accept relayed answers only from that name.
+Check `hostname` first. On yuzu, you cover every machine and Topiary. Anywhere else, you cover only that machine, for work that has to happen there, such as Mac apps: skip Topiary, and leave the rest to yuzu's Desk. If this session isn't named `desk` (any capitalisation), tell me to run `/name desk`. Other sessions accept relayed answers only from that name.
 
 ## 1. Collect
 
 Run these together:
 
-- `intercom` `list`: the live sessions on yuzu. Skip subagents and yourself.
-- `topiary running`: cards waiting on me, from the one server every machine shares. Read each with `topiary show <id> --json`; the report is `runs[0].report`.
-- Every machine's unanswered asks from the last 3 days, including sessions whose tab I closed, and the other machines' live sessions:
+- `intercom` `list`: the live sessions on this machine. Skip subagents and yourself.
+- On yuzu, `topiary running`: cards waiting on me, from the one server every machine shares. Read each with `topiary show <id> --json`; the report is `runs[0].report`.
+- Unanswered asks from the last 3 days, including sessions whose tab I closed. On yuzu this also reads the other machines, with their live sessions:
 
 ```bash
 scan=$(mktemp)
@@ -26,8 +26,8 @@ find ~/.pi/agent/sessions -mindepth 2 -maxdepth 2 -name '*.jsonl' -mtime -3 | wh
     | "=== \($f)\n\(.text)\n"'
 done
 EOF
-echo "##### yuzu"; bash "$scan"
-for m in mochi visitingstar; do
+echo "##### $(hostname)"; bash "$scan"
+[ "$(hostname)" = yuzu ] && for m in mochi visitingstar; do
   echo "##### $m"
   { echo 'echo "live:"; ~/.pi/agent/npm/node_modules/.bin/pi-intercom list --json | jq -r ".sessions[]? | select(.name != \"pi-intercom-cli\") | \"\(.name)\t\(.id)\t\(.status)\t\(.cwd)\""'; cat "$scan"; } |
     timeout 60 ssh -o BatchMode=yes -o ConnectTimeout=8 "$m" bash -s || echo "UNREACHABLE: $m"
@@ -50,7 +50,7 @@ Number items across all sources, in this order. Within a group, put what unblock
 3. **Approve where it runs**: production promotions, spending, public releases, deletions and anything irreversible. Name the tab to open.
 4. **Handled**: what you cleared in step 2, one line each.
 
-Name the machine on any item that isn't on yuzu. Mark an item whose tab is closed. Leave out sessions that are still working. End by saying I can reply "your picks", "your picks except 2b", or "walk these".
+Name the machine on any item from another machine. Mark an item whose tab is closed. Leave out sessions that are still working. End by saying I can reply "your picks", "your picks except 2b", or "walk these".
 
 ## 4. Pass my answers back
 
