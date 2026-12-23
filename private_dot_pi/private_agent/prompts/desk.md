@@ -57,6 +57,7 @@ Name the machine on any item from another machine. Mark an item whose tab is clo
 - Send each session its answers in one `intercom` `send`. Start with `From Tom, via desk:`, quote my words, then spell out each pick by the session's own question number.
 - For a session on another machine, send to `<session id>@<machine>`. Delivery there is `send` only, so don't wait for a reply.
 - Send only what I answered. Never fill in a question I skipped or guess what I meant.
+- When I defer an item or say I'm waiting on something, tell its live session that too, and ask it to post a one-line status without the old marker. A deferral approves nothing.
 - For a closed tab, don't start a new session unless I ask. Give me the command to resume it: `pi --session <file>`, run on the machine that has the file.
 - Never relay an approval for group 3, even if I give it here. Tell me which tab to say it in.
 - Confirm in one line per session what you sent.
