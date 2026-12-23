@@ -44,6 +44,7 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 
 ## Tool calls
 - Batch reads: when you know the next several files, ranges, greps or remote lookups, issue them as parallel tool calls in one turn. Never read one file per turn when you already know the next ones. Every turn re-reads the whole context.
+- When an investigation needs repeated operations of the same shape, build a small session-local helper using the harness's scripting facility. Retain it across calls, batch independent work, and return only the evidence needed. Prefer extracting executable statements from the source under review over reimplementing them.
 
 ## Script output
 - Scripts and tools should return short summaries or filtered excerpts, never raw nested results or whole logs. Keep the error messages and paths you need to act on. Send long output to a file and read only the lines you need.
