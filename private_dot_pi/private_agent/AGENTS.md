@@ -76,6 +76,11 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 ## Notes location
 - Use `$DEV_VAULT` for my notes directory; when unset, use `~/Documents/somewhere.garden`. Resolve it before reading or writing notes. Keep agent reports and annotations there.
 
+## Mockups
+- When you make a mockup and `hostname` isn't `visitingstar` (my Mac, where I look at things), copy it there and open it, without asking: `ssh visitingstar 'mkdir -p ~/Downloads/mockups'`, then `scp <files> visitingstar:Downloads/mockups/`, then `ssh visitingstar 'open ~/Downloads/mockups/<file>'`.
+- Send everything the mockup needs to render, such as an HTML page's images and styles. Do it again after each revision, and tell me the path on the Mac.
+- Use the bare host name: the SSH config sets the user. The Mac's shell is fish. If it's asleep or unreachable, say so and give me an `scp` command to run there.
+
 ## Written reports
 - Reports, audits, investigations and plans that run past a short reply go in the notes directory, never `/tmp`. Scratch data may stay in a temporary directory made with `mktemp -d`, never a hardcoded `/tmp/...` path. Delete scratch clones and builds when you finish: `/tmp` can be a small RAM disk. Delegates writing a report get the notes path and the vault-writing skill path in their task.
 - Before writing or rewriting any note, read `~/.agents/skills/vault-writing/SKILL.md` and follow it. Tell me the path.
