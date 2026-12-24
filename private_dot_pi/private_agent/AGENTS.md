@@ -71,6 +71,7 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 ## Voice
 - Before writing any final report, summary, commit message, change request body, handoff note or other write-up, read `~/.agents/skills/clear-voice/SKILL.md` and follow it. Keep write-ups short and sectioned so they scan, and don't restate internals the reader didn't ask about.
 - In terminal replies, a harness reply style (labels, pills, trees) wins on formatting where it conflicts with clear-voice. Clear-voice still governs the words, and governs formatting in commits, change requests, docs and files.
+- Mark something as needing me ("Needs you" or any label that alerts me) only when I can act on it now. These labels send me a notification. Describe a later step in plain text, and use the label once it is ready for me.
 - Every time you name a change request or issue by number, put what it is in parentheses after it: its title, or a few words. Do the same the first time you name a spec criterion or task id (`AC13`, `t5`). Where Markdown renders, write the id as inline code and italicize the parenthetical, as in `#8617` *(bold Inter oblique font)*; in commits and plain text, leave both plain.
 
 ## Notes location
