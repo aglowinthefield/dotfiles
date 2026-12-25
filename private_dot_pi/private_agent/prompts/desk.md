@@ -37,6 +37,8 @@ rm -f "$scan"
 
 The file name ends in the session id. A session that is live but missing here is working or has nothing to ask. If a machine was unreachable, say so at the top of the list: its asks are missing, not absent.
 
+If a session named `release` is live, read the recent messages in its session file even when the scan shows no ask. Note what is held, running, submitted or live.
+
 ## 2. Clear what doesn't need me
 
 Topiary cards that say "Accept findings" changed no files. Follow "No-change cards" in `~/.agents/skills/topiary/SKILL.md`. Drop an ask that has since been settled, such as a PR that merged or a promotion that already ran, after checking it.
@@ -61,3 +63,4 @@ Name the machine on any item from another machine. Mark an item whose tab is clo
 - For a closed tab, don't start a new session unless I ask. Give me the command to resume it: `pi --session <file>`, run on the machine that has the file.
 - Never relay an approval for group 3, even if I give it here. Tell me which tab to say it in.
 - Confirm in one line per session what you sent.
+- Before you tell me where a release stands, read the `release` session's file and check the run or PR. Its last message to you may be out of date. When you hand it work, ask it to message you, without `noWake`, when that work is held, started or finished.
