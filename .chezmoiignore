@@ -27,6 +27,10 @@ AppData
 .config/systemd/user/beszel-hub.service
 .config/systemd/user/beszel-agent.service
 .config/systemd/user/glance.service
+# The agent inbox runs where the agent sessions are.
+.local/bin/inbox
+.config/systemd/user/inbox.service
+.config/systemd/user/inbox.timer
 {{- end }}
 {{- if ne .chezmoi.os "darwin" }}
 # StableBar is a macOS application.

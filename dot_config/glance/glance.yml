@@ -3,6 +3,8 @@
 server:
   host: 127.0.0.1
   port: 7575
+  # The agent inbox writes status.json here; the widget below reads it back.
+  assets-path: ${HOME}/.local/state/inbox/web
 
 pages:
   - name: yuzu
@@ -27,6 +29,51 @@ pages:
 
       - size: full
         widgets:
+          # Written by ~/.local/bin/inbox every minute. Mute from a terminal: inbox mute SOURCE 8h
+          - type: custom-api
+            title: Agent inbox
+            cache: 30s
+            url: http://127.0.0.1:7575/assets/status.json
+            template: |
+              {{ $checked := .JSON.String "updatedAt" | parseTime "rfc3339" }}
+              <div class="flex justify-between">
+                {{ if $checked.Before (offsetNow "-5m") }}
+                  <span class="color-negative">Stopped: last check <span {{ toRelativeTime $checked }}></span> ago</span>
+                {{ else }}
+                  <span>Checked <span {{ toRelativeTime $checked }}></span> ago</span>
+                {{ end }}
+                <span>{{ .JSON.Int "wakesToday" }} of {{ .JSON.Int "wakeLimit" }} wakes in 24 hours</span>
+              </div>
+              <ul class="list list-gap-10 margin-top-15">
+                {{ range .JSON.Array "sources" }}
+                  <li class="flex justify-between">
+                    <span class="color-highlight">{{ .String "name" }}</span>
+                    {{ $state := .String "state" }}
+                    {{ if eq $state "ok" }}<span class="color-positive">Working, wakes {{ .String "session" }}</span>
+                    {{ else if eq $state "failing" }}<span class="color-negative">Can't read, for <span {{ .String "since" | parseRelativeTime "rfc3339" }}></span></span>
+                    {{ else if eq $state "muted" }}<span>Muted{{ if .String "mutedUntil" }} until {{ .String "mutedUntil" | parseTime "rfc3339" | formatTime "2006-01-02 15:04 MST" }}{{ end }}</span>
+                    {{ else }}<span>Not checked yet</span>{{ end }}
+                  </li>
+                {{ end }}
+              </ul>
+              <div class="size-h5 margin-top-20">Waiting</div>
+              <ul class="list list-gap-10 margin-top-5">
+                {{ range .JSON.Array "waiting" }}
+                  <li>
+                    <a class="color-highlight" href="{{ .String "url" }}" target="_blank" rel="noreferrer">{{ .String "say" }}</a>
+                    <div>Started <span {{ .String "at" | parseRelativeTime "rfc3339" }}></span> ago, {{ .String "why" }}</div>
+                  </li>
+                {{ else }}<li>Nothing</li>{{ end }}
+              </ul>
+              <div class="size-h5 margin-top-20">Recent wakes</div>
+              <ul class="list list-gap-10 margin-top-5">
+                {{ range .JSON.Array "sent" }}
+                  <li>
+                    <a class="color-highlight" href="{{ .String "url" }}" target="_blank" rel="noreferrer">{{ .String "say" }}</a>
+                    <div>Woke {{ .String "session" }} <span {{ .String "at" | parseRelativeTime "rfc3339" }}></span> ago</div>
+                  </li>
+                {{ else }}<li>None yet</li>{{ end }}
+              </ul>
           - type: bookmarks
             groups:
               - title: This machine

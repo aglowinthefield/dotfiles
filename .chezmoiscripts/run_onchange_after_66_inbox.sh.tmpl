@@ -1,0 +1,10 @@
+{{- if eq .chezmoi.hostname "yuzu" -}}
+#!/bin/bash
+# Starts the agent inbox timer (~/.local/bin/inbox). Re-runs when a unit changes.
+# Units: {{ include "dot_config/systemd/user/inbox.service" | sha256sum }}
+#        {{ include "dot_config/systemd/user/inbox.timer" | sha256sum }}
+set -euo pipefail
+systemctl --user daemon-reload
+systemctl --user enable inbox.timer
+systemctl --user restart inbox.timer
+{{- end }}

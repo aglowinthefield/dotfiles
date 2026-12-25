@@ -1,0 +1,8 @@
+[Unit]
+Description=Agent inbox: wakes agent sessions for outside events
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/share/node-shims:%h/.local/share/fnm/aliases/default/bin:/usr/local/bin:/usr/bin
+ExecStart=%h/.local/bin/inbox run
+TimeoutStartSec=2min

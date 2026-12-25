@@ -3,6 +3,8 @@ Description=Glance: yuzu's landing page
 After=network-online.target
 
 [Service]
+# Glance won't start without its assets folder; the inbox fills it.
+ExecStartPre=/usr/bin/mkdir -p %h/.local/state/inbox/web
 ExecStart=%h/.local/bin/glance -config %h/.config/glance/glance.yml
 Restart=on-failure
 
