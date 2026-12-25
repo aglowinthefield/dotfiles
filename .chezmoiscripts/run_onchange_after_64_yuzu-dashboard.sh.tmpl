@@ -16,14 +16,14 @@ set -euo pipefail
 data="$HOME/.local/share/beszel"
 mkdir -p "$data/beszel_data" "$data/agent"
 
-# Beszel signs in whoever tailscale serve names in Tailscale-User-Login, so the
-# hub's first user must carry the tailnet login. Kept out of the public repo.
-login="$(tailscale status --json | jq -r '.User[(.Self.UserID|tostring)].LoginName')"
+# The hub's first user. Beszel needs an email address, and a Headscale login is
+# only a name. Kept out of the public repo; hub.env holds the password.
 if [ ! -f "$data/hub.env" ]; then
   umask 077
-  printf 'USER_EMAIL=%s\nUSER_PASSWORD=%s\n' "$login" "$(openssl rand -hex 24)" >"$data/hub.env"
+  printf 'USER_EMAIL=%s\nUSER_PASSWORD=%s\n' "$(git config user.email)" "$(openssl rand -hex 24)" >"$data/hub.env"
   umask 022
 fi
+email="$(sed -n 's/^USER_EMAIL=//p' "$data/hub.env")"
 
 # The hub keeps its system list in sync with this file.
 cat >"$data/beszel_data/config.yml" <<EOF
@@ -32,7 +32,7 @@ systems:
     host: ${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/beszel/agent.sock
     port: 0
     users:
-      - ${login}
+      - ${email}
 EOF
 
 systemctl --user daemon-reload

@@ -6,10 +6,6 @@ After=network-online.target
 # hub.env holds USER_EMAIL and USER_PASSWORD; the yuzu-dashboard script
 # writes it once, outside the repo.
 EnvironmentFile=%h/.local/share/beszel/hub.env
-# tailscale serve sets Tailscale-User-Login and strips any copy a client
-# sends, so tailnet visitors sign in as themselves with no password.
-Environment=TRUSTED_AUTH_HEADER=Tailscale-User-Login
-Environment=TRUSTED_PROXY_IPS=127.0.0.1,::1
 ExecStart=%h/.local/bin/beszel serve --http 127.0.0.1:8090 --dir %h/.local/share/beszel/beszel_data
 Restart=on-failure
 
