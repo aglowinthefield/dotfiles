@@ -36,6 +36,7 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 
 ## Shell
 - Snippets I'm meant to paste match my login shell. Check it before writing one: `getent passwd "$USER" | cut -d: -f7` on Linux, `dscl . -read ~ UserShell` on macOS. `$SHELL` in your environment may be the harness's shell, not mine. When another interpreter is needed, give an invocation that works from my shell and name the interpreter.
+- Keep every line of a snippet I'll paste under 60 columns. Terminals wrap longer lines, and copying a wrapped line adds real line breaks. Break at an argument with a trailing `\`, one flag per line, never inside quotes. If one piece can't be split (a long URL, token or JSON string), put the command in a script file and give me the short command that runs it.
 - Commands you run yourself match your tool's actual shell. Keep existing script shebangs and repo-required languages.
 - Search files with your harness's search tool or `rg`, never `grep -r`: rg skips .gitignored trees like node_modules, so it finishes in milliseconds where grep -r can take minutes. Grep on piped output or named files is fine. A guard blocks recursive grep where one is installed; add `# grep-ok` to the command only when POSIX grep is truly required (a remote host without rg, a portable script).
 
