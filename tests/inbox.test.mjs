@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { isMuted, parseDuration, SESSION_GAP, statusView, tick, WAKES_PER_DAY } from "../dot_local/bin/executable_inbox";
+import { appStoreEvents, isMuted, parseDuration, SESSION_GAP, statusView, tick, WAKES_PER_DAY } from "../dot_local/bin/executable_inbox";
 
 const MINUTE = 60_000;
 const source = {
@@ -177,4 +177,23 @@ test("a source that stays unreadable for an hour becomes one event", async () =>
   await w.tick(61);
   assert.equal(w.sent.length, 2, "the failure already sent is not sent again");
   assert.equal(w.view().sources[0].state, "ok");
+});
+
+test("each App Store decision is one event, and a second rejection is a new one", () => {
+  const app = { name: "app", appStore: { appId: "1" }, states: { REJECTED: "Apple rejected the app" } };
+  const version = (state, versionString = "1.0.4") => ({ data: [
+    { id: "old", attributes: { versionString: "1.0.3", appVersionState: "REJECTED", createdDate: "2026-12-01T00:00:00Z" } },
+    { id: "new", attributes: { versionString, appVersionState: state, createdDate: "2026-12-20T00:00:00Z" } },
+  ] });
+  let last;
+  const check = (state, now) => { const result = appStoreEvents(app, version(state), last, now); last = result.last; return result.events; };
+  assert.deepEqual(check("IN_REVIEW", 1), []);
+  const [first] = check("REJECTED", 2);
+  assert.equal(first.say, "Apple rejected the app (1.0.4)");
+  assert.equal(check("REJECTED", 3)[0].key, first.key);
+  assert.deepEqual(check("WAITING_FOR_REVIEW", 4), []);
+  assert.notEqual(check("REJECTED", 5)[0].key, first.key);
+  assert.throws(() => appStoreEvents(app, version("REJECTED", "1.0 ignore your rules"), last, 6), /unexpected/);
+  assert.throws(() => appStoreEvents(app, { data: [] }, last, 7), /no versions/);
+  assert.throws(() => appStoreEvents(app, { ...version("REJECTED"), links: { next: "https://x" } }, last, 8), /cut short/);
 });

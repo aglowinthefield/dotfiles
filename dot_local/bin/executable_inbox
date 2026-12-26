@@ -19,7 +19,14 @@
 //       "author": "github-actions[bot]", "session": "Release", "cwd": "/home/me/acme",
 //       "titles": { "Ops alert: Deploy": { "say": "Production deploy failed", "waitMinutes": 0 } } }] }
 // Only open issues with that label, author and exact title count.
+//
+// A source can follow an iOS app's newest App Store version instead of a repo. Its key is read from
+// Doppler on each check, never saved, and only used to read. A state not listed wakes nobody:
+//   { "name": "acme-app-store", "session": "Release", "cwd": "/home/me/acme",
+//     "appStore": { "appId": "123", "project": "ops", "config": "prd" },
+//     "states": { "REJECTED": "Apple rejected the iOS app" } }
 import { execFile } from "node:child_process";
+import { sign } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -57,6 +64,29 @@ export function eventsFrom(source, issues) {
       dueAt: at + (rule.waitMinutes ?? 0) * MINUTE,
     }];
   });
+}
+
+const appStoreUrl = (source) => `https://appstoreconnect.apple.com/apps/${source.appStore.appId}/distribution`;
+
+/**
+ * The newest App Store version's state, as an event when the config lists it. `last` is what the
+ * previous check saw. Each change gets its own key, so a second rejection of a version wakes again.
+ */
+export function appStoreEvents(source, body, last, now) {
+  const newest = body.data.toSorted((a, b) => Date.parse(b.attributes.createdDate) - Date.parse(a.attributes.createdDate))[0];
+  if (body.links?.next) throw new Error("the App Store version list is cut short");
+  if (!newest) throw new Error("App Store Connect listed no versions");
+  const { versionString: version, appVersionState: state } = newest.attributes;
+  if (!/^\d+(\.\d+){0,3}$/.test(version) || !/^[A-Z_]+$/.test(state)) throw new Error("unexpected App Store Connect response");
+  const seen = last?.id === newest.id && last.state === state ? last : { id: newest.id, state, since: now };
+  const events = Object.hasOwn(source.states, state) ? [{
+    key: `${source.name}#${seen.id}:${state}:${seen.since}`,
+    say: `${source.states[state]} (${version})`,
+    url: appStoreUrl(source),
+    at: seen.since,
+    dueAt: seen.since,
+  }] : [];
+  return { events, last: seen };
 }
 
 /** Record what a source shows now: new events wait, and waiting events that cleared are dropped. */
@@ -98,9 +128,11 @@ export async function tick(config, state, mutes, deps) {
   const now = deps.now();
   const errors = [];
   for (const source of config.sources) {
-    let current;
+    let current, last;
     try {
-      current = eventsFrom(source, await deps.issues(source));
+      if (source.appStore) {
+        ({ events: current, last } = appStoreEvents(source, await deps.appStore(source), state.sources[source.name]?.last, now));
+      } else current = eventsFrom(source, await deps.issues(source));
     } catch (error) {
       errors.push(`${source.name}: ${error.message}`);
       const record = (state.sources[source.name] ??= {});
@@ -109,13 +141,13 @@ export async function tick(config, state, mutes, deps) {
       if (now - record.failingSince >= SOURCE_DOWN_AFTER) {
         state.events[key] ??= {
           key, source: source.name, status: "waiting", changedAt: now, at: record.failingSince, dueAt: now,
-          say: `The inbox can't read ${source.name}`, url: `https://github.com/${source.repo}`,
+          say: `The inbox can't read ${source.name}`, url: source.appStore ? appStoreUrl(source) : `https://github.com/${source.repo}`,
         };
       }
       continue;
     }
     reconcile(state, source, current, now);
-    state.sources[source.name] = { checkedAt: now };
+    state.sources[source.name] = { checkedAt: now, last };
   }
 
   state.wakes = state.wakes.filter((wake) => now - wake.at < DAY);
@@ -208,7 +240,7 @@ async function run(command, args) {
   try {
     return (await exec(command, args, { timeout: 20_000, maxBuffer: 16 * 1024 * 1024 })).stdout;
   } catch (error) {
-    throw new Error(String(error.stderr || error.stdout || error.message).trim().slice(0, 300));
+    throw new Error(String(error.stderr || error.message).trim().slice(0, 300));
   }
 }
 
@@ -220,6 +252,28 @@ const liveDeps = {
       `repos/${source.repo}/issues?labels=${encodeURIComponent(source.label)}&state=open&per_page=100`]));
     if (issues.length === 100) throw new Error("100 or more open issues, so the list may be cut short");
     return issues;
+  },
+  appStore: async (source) => {
+    const { appId, project, config } = source.appStore;
+    const [keyId, issuer, key] = ["KEY_ID", "ISSUER_ID", "PRIVATE_KEY"].map((name) => `APP_STORE_CONNECT_${name}`);
+    // The original error could quote part of the key into the journal.
+    const secrets = await run("doppler", ["secrets", "get", keyId, issuer, key, "--project", project, "--config", config, "--json"])
+      .then(JSON.parse).catch(() => { throw new Error("could not read the App Store key from Doppler"); });
+    const part = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
+    const now = Math.floor(Date.now() / 1000);
+    const path = `/v1/apps/${appId}/appStoreVersions`;
+    const query = "filter[platform]=IOS&limit=200&fields[appStoreVersions]=versionString,appVersionState,createdDate";
+    // Apple limits a token with this scope to the one request.
+    const unsigned = `${part({ alg: "ES256", kid: secrets[keyId].computed.trim(), typ: "JWT" })}.${part({
+      iss: secrets[issuer].computed.trim(), iat: now, exp: now + 300, aud: "appstoreconnect-v1", scope: [`GET ${path}?${query}`],
+    })}`;
+    const privateKey = secrets[key].computed.replaceAll("\\n", "\n");
+    const signature = sign("sha256", Buffer.from(unsigned), { key: privateKey, dsaEncoding: "ieee-p1363" }).toString("base64url");
+    const response = await fetch(`https://api.appstoreconnect.apple.com${path}?${query}`, {
+      headers: { authorization: `Bearer ${unsigned}.${signature}` }, signal: AbortSignal.timeout(15_000), redirect: "error",
+    });
+    if (!response.ok) throw new Error(`App Store Connect answered HTTP ${response.status}`);
+    return response.json();
   },
   sessions: async () => JSON.parse(await run(intercom, ["list", "--json"])).sessions,
   send: (id, text) => run(intercom, ["send", "--to", id, "--name", "inbox", "--text", text]),
