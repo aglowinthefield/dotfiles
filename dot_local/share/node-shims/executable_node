@@ -3,7 +3,75 @@
 # command runs rather than when the shell started. Agent harnesses build their own
 # PATH (some put a bundled Node first), so a PATH set up at shell start does
 # not follow a repo's pin. Without a pin file this hands off to the next node on PATH.
+#
+# On Linux a test run also gets a memory limit, shared by everything it starts.
+# When assert.equal or deepEqual fails on a huge value, such as a DOM node React
+# rendered, Node's diff allocates without bound outside the V8 heap, so
+# --max-old-space-size can't stop it. On 2026-12-22 to 25 that took all of a
+# 91 GB machine 27 times. The largest full suite measured 18 GB (silk-remix's
+# db-tests), and its 7 workers may reach 26 GB before it replaces them.
 set -euo pipefail
+test_memory_max=32G
+
+# The second pass, inside the limited scope. The tool keeps this process's PID, so
+# signals and exit codes work as usual. A watcher reports any process the kernel
+# killed for memory; it ends with the tool.
+if [[ ${1-} == --shim-limited ]]; then
+  shift
+  events=/sys/fs/cgroup$(sed -n 's/^0:://p' /proc/self/cgroup)/memory.events
+  {
+    trap '' HUP INT TERM
+    exec {idle}<> <(:) # An empty pipe: read -t on it sleeps without a fork.
+    seen=0
+    alive=1
+    while (( alive )); do
+      # A zombie counts as ended: its parent may wait for stderr to close first.
+      { read -r stat < "/proc/$$/stat"; } 2> /dev/null && [[ $stat != *') Z '* ]] || alive=0
+      while read -r key count; do
+        if [[ $key == oom_kill ]] && (( count > seen )); then
+          seen=$count
+          echo "✖ MEMORY LIMIT: this test run reached $test_memory_max, so the kernel killed its largest process. A test file that fails here without an assertion message ran away. Don't just rerun it. The usual cause is assert.equal or deepEqual failing on a DOM node or another huge value: use assert.ok(!node), or compare something small. The limit is in ~/.local/share/node-shims/node." >&2
+        fi
+      done < "$events" || break
+      read -rt 0.05 -u "$idle" || true
+    done
+  } < /dev/null > /dev/null &
+  exec "$@"
+fi
+
+# True for `node --test`, a test file or runner, and npm/npx scripts named for
+# tests. Looks only at the command itself: a server given `--mode test`, or an
+# agent given a test file to read, isn't a test run and must not share a limit.
+is_test_run() {
+  while (( $# )); do
+    case $1 in
+      --test*|t|tst|*/verify/cli.ts) return 0 ;;
+      -e|--eval|--print) return 1 ;;
+      -p) [[ $name == npx ]] || return 1; shift ;; # npx: --package. node: --print.
+      --import|-r|--require|--loader|--experimental-loader|--env-file|-C|--conditions|-w|--workspace|--prefix|--package) shift ;;
+      -*|run|run-script|exec|x|turbo|tsx|*/tsx|playwright|*/playwright|silk|*/silk|*/cli/bin.ts|db) ;;
+      *)
+        [[ ${1##*/} =~ (^|[^[:alnum:]])(tests?|e2e|verify|jest|vitest)([^[:alnum:]]|$)|^ci: ]]
+        return ;;
+    esac
+    shift || return 1
+  done
+  return 1
+}
+
+run() {
+  if [[ $OSTYPE == linux* ]] && is_test_run "${@:2}" && ! grep -q /app-nodetests.slice/ /proc/self/cgroup; then
+    if systemctl --user show -p Version >/dev/null 2>&1; then
+      # expand-environment: otherwise systemd rewrites $name in arguments.
+      # OOMPolicy: kill the runaway process, not the runner reporting on it.
+      exec systemd-run --user --scope --quiet --collect --slice=app-nodetests.slice \
+        --expand-environment=no -p MemoryMax="$test_memory_max" -p MemorySwapMax=0 \
+        -p OOMPolicy=continue -- "$BASH" "$shim_dir/node" --shim-limited "$@"
+    fi
+    echo "node-shim: no systemd user session here, so this test run has no memory limit" >&2
+  fi
+  exec "$@"
+}
 
 name=${0##*/}
 shim_dir=$(cd "${0%/*}" && pwd)
@@ -35,13 +103,14 @@ if [[ -n $pin_file ]]; then
   fi
   bin=$(printf '%s\n' "${found[@]}" | sort -V | tail -n 1)
   bin=$bin/installation/bin
-  PATH=$bin:$PATH exec "$bin/$name" "$@"
+  export PATH=$bin:$PATH
+  run "$bin/$name" "$@"
 fi
 
 IFS=: read -ra path_dirs <<< "$PATH"
 for p in "${path_dirs[@]}"; do
   [[ -z $p || $p -ef $shim_dir ]] && continue
-  [[ -x $p/$name ]] && exec "$p/$name" "$@"
+  [[ -x $p/$name ]] && run "$p/$name" "$@"
 done
 echo "node-shim: no $name on PATH besides this shim" >&2
 exit 127
