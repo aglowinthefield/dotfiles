@@ -7,15 +7,18 @@ description: Start agents as Herdr helpers with their own tabs, and how tabs get
 
 ## Helpers
 
-Start another agent as a **helper**: a child terminal, listed under yours in the sidebar, with its own tab. Herdr messages you when it finishes, exits or gets stuck.
+Start another agent as a **helper**: a child terminal, listed under yours in the sidebar, with its own tab. Herdr messages you when it finishes or gets stuck. Quitting Pi sends no message, since the shell keeps running.
+
+Pi's `subagent` tool already shows its children as rows in the sidebar (`herdr-subagents.ts`). Use the command below when the user should be able to talk to the agent in a tab of its own.
 
 ```sh
 space=$(hc get "$HC_TERMINAL_ID" | jq -r '.labels["herdr.space"]')
 hc run --bg --name <name> --cwd <worktree> \
   --label herdr.space="$space" --label herdr.tab="tb$(openssl rand -hex 16)" \
-  --json -- pi --name "<tab title>" "<brief>"
+  --json -- fish -lic 'command $argv; exec fish -li' pi --name "<tab title>" "<brief>"
 ```
 
+- `fish` around `pi` leaves a shell in the tab when the user quits Pi. Started bare, the tab closes, and its space with it.
 - The two `herdr.*` labels make the tab. Herdr doesn't document them; without them the helper shows only as a sidebar row. `hc label <name> herdr.space=… herdr.tab=…` gives a running helper a tab.
 - A helper stops when the terminal that started it exits. Tell the user to keep your tab open. `--no-parent` starts one that outlives you, without the sidebar row or the messages.
 - For a wait such as CI, leave off the labels: a row is enough.

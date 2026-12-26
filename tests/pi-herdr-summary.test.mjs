@@ -199,3 +199,18 @@ test("a chatty preamble is dropped in favour of the title line", async () => {
   await h.handlers.get("agent_settled")({ aborted: false }, h.ctx);
   assert.equal(h.session.name, "Spec Pruning Strategy");
 });
+
+test("a visible subagent is named when its task starts, once", async () => {
+  const h = harness("model");
+  process.env.PI_SUBAGENTS_HERDR_BRIDGE = "1";
+  try {
+    await h.handlers.get("before_agent_start")({ messageType: "user", prompt: "Task: Give me short Pi conversation summaries" }, h.ctx);
+    await new Promise(setImmediate);
+    assert.equal(h.session.name, "Pi sidebar titles");
+    await h.handlers.get("agent_settled")({ aborted: false }, h.ctx);
+    assert.equal(h.calls, 1);
+    while (!readFileSync(h.log, "utf8").includes("summary=")) await new Promise((done) => setTimeout(done, 5));
+  } finally {
+    delete process.env.PI_SUBAGENTS_HERDR_BRIDGE;
+  }
+});

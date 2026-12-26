@@ -97,6 +97,14 @@ export default function (pi: ExtensionAPI) {
   pi.on("before_agent_start", (event, ctx) => {
     if (event.messageType !== "user" || !currentPane(ctx)) return;
     prompt = event.prompt.slice(0, 600);
+    // A subagent runs one task and stops, so a title made at the end would arrive too late to
+    // read in the sidebar. Name it from its task now; not awaited, so the task starts at once.
+    if (process.env.PI_SUBAGENTS_HERDR_BRIDGE !== "1" || prior) return;
+    const mode = process.env.PI_HERDR_SUMMARY_MODE || "model";
+    if (mode === "off" || !promptMode.has(mode)) return;
+    const task = prompt.replace(/^Task:\s*/, "");
+    prompt = "";
+    void retitle(ctx, mode, task);
   });
 
   pi.on("agent_settled", async (event, ctx) => {
