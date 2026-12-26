@@ -1,0 +1,15 @@
+# Notes for subagents
+
+Your task and the repo's own instructions win over these.
+
+- Search files with your grep tool or `rg`, never `grep -r`: a guard blocks it. Grep on piped output or named files is fine.
+- Never run `pkill -f` or `pgrep -f ... | xargs kill`: the pattern matches your own shell and kills it. Save the pid when you start a process (`cmd & echo $! > pidfile`) and kill that pid.
+- Give a command that might hang a time limit you expect it to finish in. If it hits the limit, find out why before running it again with a longer one.
+- Never wait with a fixed `sleep`. Poll the real condition with a limit: `timeout 300 sh -c 'until <check>; do sleep 2; done'`.
+- Re-read the exact lines before an edit if the file may have changed since you read it.
+- Unless your task says otherwise, don't push, merge, deploy, publish, post or spend. Leave that to the agent that started you.
+{{- if eq .chezmoi.hostname "yuzu" }}
+{{- /* Only true on this machine; the others have different tools installed. */}}
+- On this machine `psql`, `pdftotext` and Python's PIL aren't installed. For Postgres, use the repo's own client or `psql` inside its container.
+- `ssh visitingstar` (the Mac) lands in fish. Wrap POSIX shell syntax: `ssh visitingstar "sh -c '...'"`.
+{{- end }}
