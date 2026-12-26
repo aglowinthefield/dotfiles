@@ -41,6 +41,10 @@ set -g base-index 1                  # windows start at 1
 setw -g pane-base-index 1            # panes start at 1
 
 setw -g xterm-keys on
+# Report Shift+Enter and friends distinctly to apps that ask. Needs tmux 3.5+
+# for the format; -q keeps older versions quiet.
+set -g extended-keys on
+set -gq extended-keys-format csi-u
 set -sg repeat-time 600              # longer repeat window for resize
 set -s focus-events on
 set -s escape-time 50                # snappier ESC
