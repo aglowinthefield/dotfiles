@@ -75,6 +75,10 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 - Mark something as needing me ("Needs you" or any label that alerts me) only when I can act on it now. These labels send me a notification. Describe a later step in plain text, and use the label once it is ready for me.
 - Every time you name a change request or issue by number, put what it is in parentheses after it: its title, or a few words. Do the same the first time you name a spec criterion or task id (`AC13`, `t5`). Where Markdown renders, write the id as inline code and italicize the parenthetical, as in `#8617` *(bold Inter oblique font)*; in commits and plain text, leave both plain.
 
+## My taste
+- Before a creative, design, naming, writing or recommendation choice that is mine to make, including a casual suggestion in chat, read `~/.agents/taste.md` if it exists. Skip it for bug fixes, mechanical work and anything for someone else's brand. For interfaces, the `house-style` skill wins where they disagree.
+- That file is private. Never copy its contents into a repo, issue or change request.
+
 ## Notes location
 - Use `$DEV_VAULT` for my notes directory; when unset, use `~/Documents/somewhere.garden`. Resolve it before reading or writing notes. Keep agent reports and annotations there.
 
