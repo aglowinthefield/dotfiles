@@ -6,6 +6,8 @@ After=network-online.target
 # hub.env holds USER_EMAIL and USER_PASSWORD; the yuzu-dashboard script
 # writes it once, outside the repo.
 EnvironmentFile=%h/.local/share/beszel/hub.env
+# Alert links use this address; without it they point at localhost.
+Environment=APP_URL=https://yuzu.sorcery.network:8443
 ExecStart=%h/.local/bin/beszel serve --http 127.0.0.1:8090 --dir %h/.local/share/beszel/beszel_data
 Restart=on-failure
 

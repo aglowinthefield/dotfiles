@@ -2,8 +2,8 @@
 #!/bin/bash
 # Starts yuzu's landing page (Glance) and metrics (Beszel hub + agent) as user
 # services, then publishes both on the tailnet with tailscale serve:
-#   https://yuzu.<tailnet>.ts.net/       Glance
-#   https://yuzu.<tailnet>.ts.net:8443/  Beszel
+#   https://yuzu.sorcery.network/       Glance
+#   https://yuzu.sorcery.network:8443/  Beszel
 # Re-runs when a unit, the Glance config or a pinned binary version changes.
 # Units:    {{ include "dot_config/systemd/user/beszel-hub.service" | sha256sum }}
 #           {{ include "dot_config/systemd/user/beszel-agent.service" | sha256sum }}
