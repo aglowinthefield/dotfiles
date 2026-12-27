@@ -62,7 +62,7 @@ Number items across all sources, in this order. Within a group, put what unblock
 
 1. **Decisions**: the question in one line, the session's pick, and what it unblocks. Keep a session's questions together as 1a, 1b, 1c.
 2. **Hands-on checks**: things only I can do, such as trying a phone build, with the exact steps and links.
-3. **Approve where it runs**: production promotions, spending, public releases, deletions and anything irreversible. Name the tab to open.
+3. **Approvals**: a production promotion I can approve here, so show the exact set: every change, any migration or backfill, and the candidate or plan reference from the `release` session, copied exactly. Spending, public releases (phone app releases included), deletions and anything irreversible I approve in their own tab, so name the tab to open.
 4. **Handled**: what you cleared in step 2, one line each.
 
 Name the machine on any item from another machine. Mark an item whose tab is closed. Leave out sessions that are still working. End by saying I can reply "your picks", "your picks except 2b", or "walk these".
@@ -74,6 +74,7 @@ Name the machine on any item from another machine. Mark an item whose tab is clo
 - Send only what I answered. Never fill in a question I skipped or guess what I meant.
 - When I defer an item or say I'm waiting on something, tell its live session that too, and ask it to post a one-line status without the old marker. A deferral approves nothing.
 - For a closed tab, don't start a new session unless I ask. Give me the command to resume it: `pi --session <file>`, run on the machine that has the file.
-- Never relay an approval for group 3, even if I give it here. Tell me which tab to say it in, and give me one line to paste there that works as a complete yes. If I have a choice to make, give one full line per choice and no titles I could paste by mistake. For a release, leave the plan and the test checklist to the `release` tab.
+- Relay my approval of a production promotion only when I gave it here, in words I typed, after you showed me that exact set, and only to a `release` session on this machine. Send my exact words, the reference and your own session id. When you show the set, end with the exact line to reply: "yes to production" and the last 4 characters of the reference. Without those characters it isn't an approval, so ask me again. If the set changes, the approval is void: show me the new set. The `release` session checks this session's file before it dispatches, and asks me itself if it can't tell.
+- Never relay any other group 3 approval, even if I give it here. Tell me which tab to say it in, and give me one line to paste there that works as a complete yes. If I have a choice to make, give one full line per choice and no titles I could paste by mistake. Leave the test checklist for a release to the `release` tab.
 - Confirm in one line per session what you sent.
 - Before you tell me where a release stands, read the `release` session's file and check the run or PR. Its last message to you may be out of date. When you hand it work, ask it to message you, without `noWake`, when that work is held, started or finished.
