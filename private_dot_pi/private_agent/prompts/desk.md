@@ -24,6 +24,7 @@ for b in $(topiary boards --json | jq -r '.[].id'); do
 done
 ```
 
+- On yuzu, `systemctl --user --failed --no-legend`: a job or loop whose last run broke. Hand off finding the cause, and list the tab under Handled.
 - Unanswered asks from the last 3 days, including sessions whose tab I closed. On yuzu this also reads the other machines, with their live sessions:
 
 ```bash
@@ -70,7 +71,7 @@ Topiary cards that say "Accept findings" changed no files. Follow "No-change car
 
 ## 3. Show one list
 
-Number items across all sources, in this order. Within a group, put what unblocks the most first.
+Number items across all sources, in this order. Within a group, put what unblocks the most first. I haven't read the sessions these come from, so each time you mention an item, give enough context to answer it without opening its session.
 
 1. **Decisions**: the question in one line, the session's pick, and what it unblocks. Keep a session's questions together as 1a, 1b, 1c. For a Triage card, show the card id, issue number, title, intake's suggestion, the card's question and its pick, and say whether that pick starts or closes the card. If it has no question, ask whether to start it and give your pick. If only I can do the work, it goes in group 2.
 2. **Hands-on checks**: things only I can do, such as trying a phone build or making a token. Hand off each one that takes more than a single step, and list only its tab's name. Give the exact step and link for the rest.
