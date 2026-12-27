@@ -1,0 +1,14 @@
+[Unit]
+Description=Find what keeps going wrong across agent sessions, and propose fixes
+After=network-online.target
+
+[Service]
+Type=oneshot
+StateDirectory=retro-loop
+StateDirectoryMode=0700
+WorkingDirectory=%h/.local/state/retro-loop
+Environment="PATH=%h/.local/share/fnm/aliases/default/bin:%h/.pi/agent/bin:%h/.local/bin:/usr/local/bin:/usr/bin:/bin"
+ExecStart=%h/.pi/agent/bin/pi -p --name retro-loop "Read %h/.agents/skills/session-retro/references/weekly.md and do one weekly run. This is unattended: wait inside your turn for every subagent."
+# Fails the service when the run ended without recording a result, so Desk lists it.
+ExecStartPost=%h/.agents/skills/session-retro/scripts/retro-loop check-finished
+TimeoutStartSec=90min

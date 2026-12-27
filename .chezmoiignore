@@ -31,6 +31,9 @@ AppData
 .local/bin/inbox
 .config/systemd/user/inbox.service
 .config/systemd/user/inbox.timer
+# The weekly session retro reads the same sessions.
+.config/systemd/user/retro-loop.service
+.config/systemd/user/retro-loop.timer
 {{- end }}
 {{- if ne .chezmoi.os "darwin" }}
 # StableBar is a macOS application.

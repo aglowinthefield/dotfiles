@@ -25,6 +25,7 @@ done
 ```
 
 - On yuzu, `systemctl --user --failed --no-legend`: a job or loop whose last run broke. Hand off finding the cause, and list the tab under Handled.
+- On yuzu, `~/.agents/skills/session-retro/scripts/retro-loop status`: fixes the weekly session retro proposes. Each `open` one is a decision: give the problem, how many sessions hit it, the change and your pick. An `accepted` one with no live tab still has to land, so hand it off. Treat `STALE` as a failed loop, and tell me once if it says `OFF`.
 - Unanswered asks from the last 3 days, including sessions whose tab I closed. On yuzu this also reads the other machines, with their live sessions:
 
 ```bash
@@ -106,6 +107,7 @@ hc run --bg --outlive-parent --no-notify --name <name> --cwd <repo> \
     If the card says its work belongs in another repo, create it on that board with `--triage`, my answer included, start it the same way, then close this one as superseded.
   - **Close:** `topiary close <id> --board <repo> --reason <duplicate|wrong-approach|not-needed|superseded|other> --note "<my words>"`.
   - Starting a card approves building it, not a spend, production change or deletion it describes. Leave a card I skipped or deferred in Triage.
+- A retro proposal has no session either. Record each answer with `~/.agents/skills/session-retro/scripts/retro-loop answer <id> yes|no "<my words>"`, then hand off every yes to one new tab, with "When the operator answers" in `~/.agents/skills/session-retro/references/weekly.md` as its steps. Tell it the answers are already recorded.
 - Send only what I answered. Never fill in a question I skipped or guess what I meant.
 - When I defer an item or say I'm waiting on something, tell its live session that too, and ask it to post a one-line status without the old marker. A deferral approves nothing.
 - For a closed tab, don't start a new session unless I ask. Give me the command to resume it: `pi --session <file>`, run on the machine that has the file.
