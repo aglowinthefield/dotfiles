@@ -31,7 +31,7 @@ Before building one, check whether an existing loop, skill or script covers it w
 
 | Loop | Runs | Gate | I answer in | Off rule |
 | --- | --- | --- | --- | --- |
-| `silk-intake`, with its Sentry half | nightly | `silk-remix-intake-local/scripts/intake.mjs` | Topiary Triage | none yet |
+| `silk-intake`, with its Sentry half | nightly | `silk-remix-intake-local/scripts/intake.mjs` | Topiary Triage | every 30 nights, per half, if I agreed with fewer than a third of its cards |
 | `retro-loop` | weekly | `session-retro/scripts/retro-loop` | Desk | at run 8 unless 3 fixes worked, or after 4 runs with nothing accepted |
 
 Update this table when a loop starts or stops. Copy from `retro-loop` when building one: it is the smaller of the two.
