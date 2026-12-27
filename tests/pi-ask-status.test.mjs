@@ -182,14 +182,14 @@ test("a send with no answer reports blocked after the timeout", async (t) => {
   assert.equal(h.shown[0].closed, false, "a late answer changes nothing");
 });
 
-test("Desk's own asks and a subagent's report blocked and are never sent", async (t) => {
+test("Desk's own asks, a subagent's and a handed-off tab's report blocked and are never sent", async (t) => {
   const own = harness("tui", { desk: { result: SENT }, name: "Desk" });
   own.end(ASK);
   await own.settle();
   assert.equal(own.shown.length, 1);
   assert.equal(own.sends.length, 0);
 
-  for (const marker of ["PI_SUBAGENT_CHILD", "PI_SUBAGENTS_HERDR_BRIDGE"]) {
+  for (const marker of ["PI_SUBAGENT_CHILD", "PI_SUBAGENTS_HERDR_BRIDGE", "PI_ASK_HERE"]) {
     process.env[marker] = "1";
     t.after(() => delete process.env[marker]);
     const child = harness("tui", { desk: { result: SENT } });

@@ -20,8 +20,8 @@
 // Desk: when exactly one other live session on this machine is named "desk" (the /desk prompt), it
 // gets the whole reply as a message that wakes it, and this tab reads done ("Asked at Desk"). With no
 // Desk, several, a failed send or no answer in 5 seconds, the tab reads blocked as above. It reads
-// working during the send, because pi waits for this handler before it settles. Desk's own asks and
-// a subagent's always read blocked.
+// working during the send, because pi waits for this handler before it settles. Desk's own asks, a
+// subagent's, and those of a tab Desk opened with PI_ASK_HERE=1 (see /desk) always read blocked.
 // - A reply this run already sent to the same Desk word for word isn't sent again. A reworded one is
 //   sent with a note, because telling it from a status message by its text alone would lose asks.
 // - If Desk closes while it holds an ask, the tab stays done. The next /desk finds the ask: its
@@ -169,6 +169,7 @@ export default function (pi: ExtensionAPI) {
 
   const handToDesk = async (text: string, ctx: ExtensionContext): Promise<boolean> => {
     if (!intercom || isDesk(pi.getSessionName())) return false;
+    if (process.env.PI_ASK_HERE === "1") return false;
     // Hidden subagents set the first, visible ones in a Herdr tab the second.
     if (process.env.PI_SUBAGENT_CHILD === "1" || process.env.PI_SUBAGENTS_HERDR_BRIDGE === "1") return false;
     // The next Desk couldn't find the ask without a session file.
