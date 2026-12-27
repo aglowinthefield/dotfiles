@@ -1,0 +1,10 @@
+{{- if eq .chezmoi.hostname "yuzu" -}}
+#!/bin/bash
+# Starts the weekly session retro. Re-runs when a unit changes, which also turns the timer back on
+# if the loop's off rule had stopped it.
+# Units: {{ include "dot_config/systemd/user/retro-loop.service" | sha256sum }}
+#        {{ include "dot_config/systemd/user/retro-loop.timer" | sha256sum }}
+set -euo pipefail
+systemctl --user daemon-reload
+systemctl --user enable --now retro-loop.timer
+{{- end }}
