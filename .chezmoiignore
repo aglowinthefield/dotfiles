@@ -34,6 +34,8 @@ AppData
 # The weekly session retro reads the same sessions.
 .config/systemd/user/retro-loop.service
 .config/systemd/user/retro-loop.timer
+# Fly's installer adds its PATH line where agents' shells never read it.
+.local/bin/flyctl
 {{- end }}
 {{- if ne .chezmoi.os "darwin" }}
 # StableBar is a macOS application.
