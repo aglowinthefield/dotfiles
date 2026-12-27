@@ -4,6 +4,7 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 
 ## Instruction layers
 - Each rule lives in the narrowest file that covers every task it applies to: this file for any repo, a repo's AGENTS.md for every task there, a repo skill or playbook for one kind of task, and a `<repo>-*-local` skill in `~/.agents/skills` for my own setup in one repo. Repo rules go in AGENTS.md or `.agents/skills`; harness-specific folders only point at them or enforce them. A new global skill goes in `~/.agents/skills`, linked into the skills folder of any harness that doesn't read `~/.agents/skills`.
+- When agents keep needing the same steps or repeating the same mistake, and no code, doc or skill covers it, suggest a skill in your final report: its name, what it would hold, and the times it came up. Create it once I agree. Suggest deleting a skill or agent type that nothing uses.
 - This file names no specific tool beyond git and a shell. A rule about one tool (a worktree manager, a task board, a terminal app, a dotfiles manager) goes in a skill for that tool. When a skill covers a tool you're about to use, follow it over the generic rule here.
 - A repo's own files win on how it builds, tests, reviews and ships. This file wins only on my preferences about asking and landing.
 
@@ -58,6 +59,7 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 
 ## Subagents
 - Prefer subagents. Delegate any task or step a child can do from a written brief, without asking: investigation, implementation, review, mechanical edits, waits, and parallel lanes. Stay the coordinator: write the brief, audit what comes back, and take gated actions yourself. Do it yourself only when it takes a few tool calls, needs back-and-forth with me, or the child would have to re-read most of what you already hold. Run mechanical or read-heavy children on a smaller, cheaper model.
+- Don't create expert personas. Add an agent type only when it needs different tools, permissions or a different model; know-how goes in a skill.
 - A child that writes files works in its lane's worktree, never the main checkout, and never uses the in-place exception. Children writing at the same time each get their own; a child continuing its parent's task may reuse the parent's worktree while the parent isn't editing.
 - Children never take gated actions: push, merge, open change requests, post comments, deploy or spend. You audit their diff and take those actions yourself.
 - A child's report is a lead. Check its claims against source before you repeat them.
