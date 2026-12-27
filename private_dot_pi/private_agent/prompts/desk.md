@@ -14,6 +14,16 @@ Run these together:
 
 - `intercom` `list`: the live sessions on this machine. Skip subagents and yourself.
 - On yuzu, `topiary running`: cards waiting on me, from the one server every machine shares. Read each with `topiary show <id> --json`; the report is `runs[0].report`.
+- On yuzu, the cards in Triage on every board. The nightly intake files its cards there, and none starts until I answer. `gh-<number>` is the card's issue. Read a card marked `[cut]` in full before you place it:
+
+```bash
+for b in $(topiary boards --json | jq -r '.[].id'); do
+  topiary cards --board "$b" --json | jq -r '.[] | select(.status == "triage")
+    | (.body | split("\n## Acceptance criteria")[0]) as $ask
+    | "=== \(.id)\t\(.repo)\t\(.idempotencyKey // "")\(if .blocked then "\tWAITS ON A CARD" else "" end)\n\(.title)\n\($ask[:1200])\(if ($ask | length) > 1200 then " [cut]" else "" end)\n"'
+done
+```
+
 - Unanswered asks from the last 3 days, including sessions whose tab I closed. On yuzu this also reads the other machines, with their live sessions:
 
 ```bash
@@ -50,6 +60,8 @@ While you are live, every other session on this machine sends you its asks. A me
 - Add it to the list in its usual group and tell me in a line or two. If the session already has an ask on the list, a repeat replaces it; keep any other question that is still open.
 - Don't acknowledge it to the session. That starts a run there for nothing.
 
+A message that starts `Nightly intake filed` means new Triage cards: run the Triage listing again and add them to the list.
+
 A tab still shows blocked when its message couldn't reach you, or when the ask comes from a subagent. Asks from other machines arrive only through the scan above.
 
 ## 2. Clear what doesn't need me
@@ -60,10 +72,11 @@ Topiary cards that say "Accept findings" changed no files. Follow "No-change car
 
 Number items across all sources, in this order. Within a group, put what unblocks the most first.
 
-1. **Decisions**: the question in one line, the session's pick, and what it unblocks. Keep a session's questions together as 1a, 1b, 1c.
+1. **Decisions**: the question in one line, the session's pick, and what it unblocks. Keep a session's questions together as 1a, 1b, 1c. For a Triage card, show the card id, issue number, title, intake's suggestion, the card's question and its pick, and say whether that pick starts or closes the card. If it has no question, ask whether to start it and give your pick. If only I can do the work, it goes in group 2.
 2. **Hands-on checks**: things only I can do, such as trying a phone build, with the exact steps and links.
 3. **Approvals**: a production promotion I can approve here, so show the exact set: every change, any migration or backfill, and the candidate or plan reference from the `release` session, copied exactly. I can approve one-off spending for a session on this machine here too, so show what the money buys, the expected cost and the cap; if the session left one out, get it before you list the item. Subscriptions, recurring charges, new paid accounts, public releases (phone app releases included), deletions and anything irreversible I approve in their own tab, so name the tab to open.
-4. **Handled**: what you cleared in step 2, one line each.
+4. **On hold**: Triage cards waiting for a date or a named blocker, one line each with what they wait for. Check whether it has cleared; once it has, the card is a decision. "Your picks" never covers this group.
+5. **Handled**: what you cleared in step 2, one line each.
 
 Name the machine on any item from another machine. Mark an item whose tab is closed. Leave out sessions that are still working. End by saying I can reply "your picks", "your picks except 2b", or "walk these".
 
@@ -71,6 +84,11 @@ Name the machine on any item from another machine. Mark an item whose tab is clo
 
 - Send each session its answers in one `intercom` `send`. Start with `From Tom, via desk:`, quote my words, then spell out each pick by the session's own question number. Never set `noWake` on an answer: a silent message sits unread until something else wakes that tab.
 - For a session on another machine, send to `<session id>@<machine>`. Delivery there is `send` only, so don't wait for a reply.
+- A Triage card has no session, so act on my answer yourself. Read the whole card first (`topiary show <id> --board <repo> --json`, `.card.body`), and pass `--board` every time.
+  - **Start:** only when I say to, or when I answer an item you listed as starting its card. If I answered its question, first write the question and my answer at the top of the body and change any criterion the answer contradicts. `topiary edit <id> --board <repo> --body "$body"` replaces the whole body, so keep the rest. If the read or the edit fails, stop and tell me. Then `topiary ready <id> --board <repo> --yes`, which can start a paid run at once. When you start several, follow "Sibling cards" in the Topiary skill first.
+    If the card says its work belongs in another repo, create it on that board with `--triage`, my answer included, start it the same way, then close this one as superseded.
+  - **Close:** `topiary close <id> --board <repo> --reason <duplicate|wrong-approach|not-needed|superseded|other> --note "<my words>"`.
+  - Starting a card approves building it, not a spend, production change or deletion it describes. Leave a card I skipped or deferred in Triage.
 - Send only what I answered. Never fill in a question I skipped or guess what I meant.
 - When I defer an item or say I'm waiting on something, tell its live session that too, and ask it to post a one-line status without the old marker. A deferral approves nothing.
 - For a closed tab, don't start a new session unless I ask. Give me the command to resume it: `pi --session <file>`, run on the machine that has the file.
