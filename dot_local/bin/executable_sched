@@ -228,7 +228,9 @@ show_loop() { # name
   fi
   [ -e "$ledger" ] || ledger=/dev/null
   # One copy, so the hash is of the text shown even when a save lands meanwhile.
-  text=$(mktemp) && cp "$instructions" "$text" && hash=$(hash_of "$text") && [ -n "$hash" ] || return
+  text=$(mktemp) || return
+  trap 'rm -f "$text"' RETURN
+  cp "$instructions" "$text" && hash=$(hash_of "$text") && [ -n "$hash" ] || return
   jq -n --arg name "$1" --arg about "$about" --arg table "$table" --arg published "$published" \
     --arg timer "$timer" --arg active "$active" --arg stopped "$stopped" --argjson restarts "$restarts" \
     --arg zone "$(date +%Z)" --arg path "$instructions" --arg hash "$hash" --rawfile text "$text" \
@@ -243,8 +245,6 @@ show_loop() { # name
       limits: { path: $gate, text: $script },
       runs: [$ledger[] | select((.event // "") | test("(^|-)finished$"))
         | { at, half: (.event | rtrimstr("finished") | rtrimstr("-")), summary: (.summary // "") }] | reverse | .[:30] }'
-  local code=$?
-  rm -f "$text"; return $code
 }
 
 restart_loop() { # turns on again what its off rule stopped; a paused timer stays paused
@@ -258,12 +258,14 @@ restart_loop() { # turns on again what its off rule stopped; a paused timer stay
 
 resume_loop() { still_on && systemctl --user enable --now "$1.timer"; } # name
 
-load_schedule() { # name; a paused timer stays paused, and a restart picks up the new time
-  systemctl --user daemon-reload && systemctl --user try-restart "$1.timer"
+load_schedule() { # name, whether its timer was active; a restart picks up the new time, and a paused timer stays paused
+  systemctl --user daemon-reload && { [ "$2" != active ] || systemctl --user restart "$1.timer"; }
 }
 
 set_schedule() { # name, calendar expression, or '' for the unit's own
-  local before='' new
+  local before='' new active
+  # Asked once: a restart that fails can leave the timer stopped.
+  active=$(systemctl --user show -p ActiveState --value "$1.timer") && [ -n "$active" ] || return
   if [ -n "$2" ]; then
     [[ $2 != *$'\n'* ]] && systemd-analyze calendar -- "$2" >/dev/null 2>&1 || { echo "systemd can't read the schedule \"$2\"" >&2; return 1; }
   fi
@@ -275,8 +277,8 @@ set_schedule() { # name, calendar expression, or '' for the unit's own
     new=$(mktemp "$override.XXXXXX") && chmod 644 "$new" \
       && printf '# Set with sched --loops. Delete this file to use the unit'"'"'s own schedule.\n[Timer]\nOnCalendar=\nOnCalendar=%s\n' "$2" >"$new" \
       && mv "$new" "$override"
-  fi && load_schedule "$1" && { rm -f "$before"; return; }
-  if [ -n "$before" ]; then mv "$before" "$override"; else rm -f "$override"; fi && load_schedule "$1" \
+  fi && load_schedule "$1" "$active" && { rm -f "$before"; return; }
+  if [ -n "$before" ]; then mv "$before" "$override"; else rm -f "$override"; fi && load_schedule "$1" "$active" \
     || { echo "systemd refused the schedule, and putting the old one back failed too: check systemctl --user status $1.timer" >&2; return 1; }
   echo "systemd refused the schedule, so the old one is back" >&2; return 1
 }
@@ -291,7 +293,7 @@ save_instructions() { # name, hash of the text that was edited; the new text is 
   trap 'rm -f "$new"' RETURN
   cat >"$new" && chmod --reference="$instructions" "$new" || return
   grep -q '[^[:space:]]' "$new" || { echo "the instructions can't be empty" >&2; return 1; }
-  if [ -n "$(front "$instructions")" ] && [ "$(front "$new" | grep -oE '^(name|description):' | sort | tr -d '\n')" != description:name: ]; then
+  if [ -n "$(front "$instructions")" ] && [ "$(front "$new" | sed -nE 's/^(name|description): *[^ ].*/\1/p' | sort | tr '\n' ' ')" != 'description name ' ]; then
     echo "keep the name and description between the --- lines at the top: agents find the skill by them" >&2; return 1
   fi
   [ "$(hash_of "$instructions")" = "$2" ] || { echo "the instructions changed since you opened them: reload to see the new text" >&2; return 1; }

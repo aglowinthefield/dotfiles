@@ -33,7 +33,7 @@ case "$*" in
   *ActiveState*) cat "$HOME/active" ;;
   *disable*) echo inactive >"$HOME/active" ;;
   *enable*) echo active >"$HOME/active" ;;
-  *try-restart*) [ ! -e "$HOME/refuse" ] || { rm "$HOME/refuse"; [ ! -e "$HOME/refuse-more" ] || mv "$HOME/refuse-more" "$HOME/refuse"; exit 1; } ;;
+  *restart*) echo active >"$HOME/active"; [ ! -e "$HOME/refuse" ] || { echo failed >"$HOME/active"; rm "$HOME/refuse"; [ ! -e "$HOME/refuse-more" ] || mv "$HOME/refuse-more" "$HOME/refuse"; exit 1; } ;;
 esac
 `);
   put("bin/systemd-analyze", `#!/bin/bash\n[[ $* != *nonsense* ]]\n`);
@@ -68,7 +68,7 @@ test("one loop shows its effective schedule, its files, where it is answered and
 
 test("saving keeps the old text, and refuses stale, empty or headless instructions", (t) => {
   const h = home(t), file = `${silk}/SKILL.md`, next = intakeSkill.replace("8", "5");
-  for (const [text, was, why] of [[next, "old", /changed since/], [" \n", hash(intakeSkill), /can't be empty/], ["File 5.\n", hash(intakeSkill), /---/], ["---\nname: intake\nFile 5.\n", hash(intakeSkill), /---/], ["---\nname: intake\nname: other\n---\nFile 5.\n", hash(intakeSkill), /---/]]) {
+  for (const [text, was, why] of [[next, "old", /changed since/], [" \n", hash(intakeSkill), /can't be empty/], ["File 5.\n", hash(intakeSkill), /---/], ["---\nname: intake\nFile 5.\n", hash(intakeSkill), /---/], ["---\nname: intake\nname: other\n---\nFile 5.\n", hash(intakeSkill), /---/], ["---\nname:\ndescription:\n---\nFile 5.\n", hash(intakeSkill), /---/]]) {
     const r = h.run(["silk-intake", "save", was], text);
     assert.equal(r.status, 1);
     assert.match(r.stderr, why);
@@ -139,16 +139,19 @@ test("a schedule is an override that goes away again, and a bad one changes noth
   assert.ok(!existsSync(h.at(file)));
   assert.equal(h.run(["retro-loop", "schedule", "Mon *-*-* 06:00:00"]).status, 0);
   assert.match(h.read(file), /\[Timer\]\nOnCalendar=\nOnCalendar=Mon \*-\*-\* 06:00:00\n$/);
-  assert.deepEqual(h.calls(), ["--user daemon-reload", "--user try-restart retro-loop.timer"]);
+  assert.deepEqual(h.calls().slice(-2), ["--user daemon-reload", "--user restart retro-loop.timer"]);
   const before = h.read(file);
   h.put(file, before + "RandomizedDelaySec=60\n");
   h.put("refuse", "");
   assert.match(h.run(["retro-loop", "schedule", "daily"]).stderr, /the old one is back/);
   assert.equal(h.read(file), before + "RandomizedDelaySec=60\n");
+  assert.equal(h.read("active"), "active\n", "the timer runs again");
   h.put("refuse", ""); h.put("refuse-more", "");
   assert.match(h.run(["retro-loop", "schedule", "daily"]).stderr, /putting the old one back failed too/);
   assert.deepEqual(readdirSync(dirname(h.at(file))), ["schedule.conf"], "no temporary file is left");
+  h.put("active", "inactive\n");
   assert.equal(h.run(["retro-loop", "schedule", ""]).status, 0);
+  assert.equal(h.read("active"), "inactive\n", "a paused timer stays paused");
   assert.ok(!existsSync(h.at(file)));
 });
 
