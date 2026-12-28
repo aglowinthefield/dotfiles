@@ -108,9 +108,9 @@ loops() {
   # with a "finished" event per run. A second half is <name>-<half>.service and "<half>-finished".
   # Optional: a "resumed" event when an off loop starts again, and a <half>-down file during an outage.
   rows=$(
-    loop silk-intake '' intake || exit
-    loop silk-intake sentry intake --sentry || exit
-    loop retro-loop '' retro || exit
+    loop silk-intake '' GitHub intake || exit
+    loop silk-intake sentry Sentry intake --sentry || exit
+    loop retro-loop '' '' retro || exit
   ) || { echo "can't read this machine's timers" >&2; return 1; }
   jq -s '{loops: .}' <<<"$rows"
 }
@@ -124,9 +124,9 @@ last_at() { # event; prints its last time in epoch seconds, 0 when there is none
 }
 
 # Facts only, times in UTC or null. The reader decides what counts as failed or missed.
-loop() { # name, half or '', gate command...
-  local name=$1 half=$2 state=$HOME/.local/state/$1 timer svc finished='' resumed='' open err='' off=false code
-  shift 2
+loop() { # name, half or '', what to call the half or '', gate command...
+  local name=$1 half=$2 label=$3 state=$HOME/.local/state/$1 timer svc finished='' resumed='' open err='' off=false code
+  shift 3
   timer=$(systemctl --user show --timestamp=unix "$name.timer") || return
   svc=$(systemctl --user show --timestamp=unix "$name${half:+-$half}.service") || return
   # A loop has no ledger until its first run.
@@ -138,7 +138,7 @@ loop() { # name, half or '', gate command...
   if [ $code = 1 ] && [ ! -s "$errors" ]; then off=true
   elif [ $code != 0 ]; then err="gate: $(grep -m1 . "$errors" || echo "exit $code")"; fi
   # The service file's age, and when the timer was enabled: neither owes a run from before it.
-  jq -n --arg name "$name" --arg half "$half" --arg timer "$timer" --arg svc "$svc" --arg finished "$finished" \
+  jq -n --arg name "$name" --arg half "$label" --arg timer "$timer" --arg svc "$svc" --arg finished "$finished" \
     --arg resumed "$resumed" --arg open "$open" --argjson off $off --arg err "$err" \
     --arg written "$(stat -Lc %Y "$(sed -n 's/^FragmentPath=//p' <<<"$svc")" 2>/dev/null)" \
     --arg enabled "$(stat -c %Y "$HOME/.config/systemd/user/timers.target.wants/$name.timer" 2>/dev/null)" \
@@ -149,8 +149,9 @@ loop() { # name, half or '', gate command...
     { name: $name, half: $half,
       enabled: ($t.ActiveState == "active" and ($s.UnitFileState | IN("static", "enabled"))),
       off: $off, last: ($t.LastTriggerUSec | time), next: ($t.NextElapseUSecRealtime | time),
-      # A half that waits for the other one has a queued job.
-      running: ($s.ActiveState == "activating" or ($s.Job // "" | . != "" and . != "0")),
+      # A oneshot is "activating" for its whole run. A half that waits for the other one has only a queued job.
+      running: (if $s.ActiveState == "activating" then $s.InactiveExitTimestamp | time else null end),
+      queued: ($s.ActiveState != "activating" and ($s.Job // "" | . != "" and . != "0")),
       failed: (if $s.ActiveState == "failed" then $s.InactiveEnterTimestamp | time else null end),
       down: ($down | time), finished: ($finished | time), written: ($written | time),
       started: ([$enabled, $resumed | time | values] | max), open: ($open | tonumber? // 0),

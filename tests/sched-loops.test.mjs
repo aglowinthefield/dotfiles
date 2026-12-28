@@ -35,14 +35,14 @@ test("each loop reports its timer, its own last finished run and its open answer
     },
     retro: "printf '1 runs finished, the last on 2026-12-01. On.\\na-fix  open  A title\\n    Seen in 3\\nb-fix  landed  Says  open  too\\n'",
   });
-  assert.deepEqual(Object.keys(loops), ["silk-intake", "silk-intake/sentry", "retro-loop"]);
-  assert.equal(loops["silk-intake"].finished, "2026-12-02T03:10:00Z");
-  assert.equal(loops["silk-intake"].last, "2026-12-02T03:00:00Z");
-  assert.equal(loops["silk-intake/sentry"].finished, "2026-12-02T03:30:00Z");
+  assert.deepEqual(Object.keys(loops), ["silk-intake/GitHub", "silk-intake/Sentry", "retro-loop"]);
+  assert.equal(loops["silk-intake/GitHub"].finished, "2026-12-02T03:10:00Z");
+  assert.equal(loops["silk-intake/GitHub"].last, "2026-12-02T03:00:00Z");
+  assert.equal(loops["silk-intake/Sentry"].finished, "2026-12-02T03:30:00Z");
   assert.equal(loops["retro-loop"].finished, "2026-12-01T05:00:00Z");
   assert.equal(loops["retro-loop"].last, null);
   assert.equal(loops["retro-loop"].open, 1);
-  assert.ok(Object.values(loops).every((l) => l.enabled && !l.off && !l.running && l.failed === null && l.error === null));
+  assert.ok(Object.values(loops).every((l) => l.enabled && !l.off && l.running === null && !l.queued && l.failed === null && l.error === null));
 });
 
 test("a loop with no ledger has not finished, and that is no error", (t) => {
@@ -57,20 +57,27 @@ test("failed, queued and switched-off units are told apart", (t) => {
     "silk-intake-sentry.service": { UnitFileState: "disabled", Job: "812" },
     "retro-loop.timer": { ActiveState: "inactive" },
   } });
-  assert.equal(loops["silk-intake"].failed, "2026-12-02T03:00:00Z");
-  assert.equal(loops["silk-intake"].enabled, true);
-  assert.deepEqual([loops["silk-intake/sentry"].enabled, loops["silk-intake/sentry"].running], [false, true]);
+  assert.equal(loops["silk-intake/GitHub"].failed, "2026-12-02T03:00:00Z");
+  assert.equal(loops["silk-intake/GitHub"].enabled, true);
+  assert.deepEqual([loops["silk-intake/Sentry"].enabled, loops["silk-intake/Sentry"].queued], [false, true]);
   assert.equal(loops["retro-loop"].enabled, false);
+});
+
+test("a run in progress has its start, and the half behind it is queued until it starts", (t) => {
+  const start = { ActiveState: "activating", InactiveExitTimestamp: "@1796180400", Job: "811" };
+  const halves = (units) => { const { loops } = run(t, { units }); return ["GitHub", "Sentry"].map((h) => [loops[`silk-intake/${h}`].running, loops[`silk-intake/${h}`].queued]); };
+  assert.deepEqual(halves({ "silk-intake.service": start, "silk-intake-sentry.service": { Job: "812" } }), [["2026-12-02T03:00:00Z", false], [null, true]]);
+  assert.deepEqual(halves({ "silk-intake-sentry.service": start }), [[null, false], ["2026-12-02T03:00:00Z", false]]);
 });
 
 test("a gate's off rule reads as off, and a broken gate, ledger or unit as an error", (t) => {
   const off = run(t, { intake: `[ "$2" != --sentry ]`, retro: "printf '4 runs finished. OFF: nothing was accepted\\na  open  A\\n'" }).loops;
-  assert.deepEqual([off["silk-intake"].off, off["silk-intake/sentry"].off, off["retro-loop"].off, off["retro-loop"].open], [false, true, true, 1]);
+  assert.deepEqual([off["silk-intake/GitHub"].off, off["silk-intake/Sentry"].off, off["retro-loop"].off, off["retro-loop"].open], [false, true, true, 1]);
   const broken = run(t, {
     intake: "echo 'SyntaxError: bad' >&2; exit 1", ledgers: { "retro-loop": ["{torn"] }, units: { "silk-intake-sentry.service": { LoadState: "not-found" } },
   }).loops;
-  assert.equal(broken["silk-intake"].off, false);
-  assert.equal(broken["silk-intake"].error, "gate: SyntaxError: bad");
+  assert.equal(broken["silk-intake/GitHub"].off, false);
+  assert.equal(broken["silk-intake/GitHub"].error, "gate: SyntaxError: bad");
   assert.match(broken["retro-loop"].error, /^ledger: /);
   assert.equal(run(t, { units: { "retro-loop.timer": { ActiveState: "failed" } } }).loops["retro-loop"].error, "its timer failed");
   assert.equal(run(t, { units: { "retro-loop.service": { LoadState: "not-found" } } }).loops["retro-loop"].error, "its units are not installed");
@@ -82,11 +89,11 @@ test("a loop owes runs from when its timer was enabled or its half resumed, and 
     files: { ".config/systemd/user/timers.target.wants/silk-intake.timer": "", ".local/state/silk-intake/sentry-down": "" },
   });
   const recent = (at) => Math.abs(Date.parse(at) - Date.now()) < 60_000;
-  assert.ok(recent(loops["silk-intake"].started));
-  assert.equal(loops["silk-intake/sentry"].started, "2036-12-05T09:00:00Z");
+  assert.ok(recent(loops["silk-intake/GitHub"].started));
+  assert.equal(loops["silk-intake/Sentry"].started, "2036-12-05T09:00:00Z");
   assert.equal(loops["retro-loop"].started, null);
-  assert.equal(loops["silk-intake"].down, null);
-  assert.ok(recent(loops["silk-intake/sentry"].down));
+  assert.equal(loops["silk-intake/GitHub"].down, null);
+  assert.ok(recent(loops["silk-intake/Sentry"].down));
 });
 
 test("without systemd it fails instead of listing nothing", (t) => {
