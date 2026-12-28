@@ -91,12 +91,22 @@ Write the brief to a file first. The new agent starts cold, so give it the goal,
 ```bash
 space=$(hc get "$HC_TERMINAL_ID" | jq -r '.labels["herdr.space"]')
 hc run --bg --outlive-parent --no-notify --name <name> --cwd <repo> \
-  --label herdr.space="$space" --label herdr.tab="tb$(openssl rand -hex 16)" \
+  --label herdr.space="$space" --label herdr.tab="tb$(openssl rand -hex 16)" --label desk=1 \
   --json -- fish -lic 'command $argv; exec fish -li' \
   env PI_ASK_HERE=1 pi --name "<tab title>" "$(cat "$brief")"
 ```
 
 `PI_ASK_HERE=1` keeps its asks in its own tab, which shows blocked while it waits for me. `--outlive-parent` keeps it open after I close you, and `--no-notify` stops Herdr typing its progress here. Check with `hc read <name>` that it started, then tell me the tab's name in one line and don't repeat its steps. When a later scan finds its ask as well as the original one, list them once, under the tab's name.
+
+### Close finished tabs
+
+Close the tabs a Desk opened, so I don't have to. After each scan, and when I ask, look at the live terminals labeled `desk=1` (`hc get <address> | jq .labels`). Close one only when all of these hold:
+
+- Its last reply says the work is finished, and you checked what it landed. A plan or question I haven't answered isn't finished.
+- It isn't waiting on me, and it has no helpers, watchers or background jobs running. A schedule marked "Session only: yes" stops with the tab, so leave that one open.
+- I haven't typed in it for an hour.
+
+Run `hc kill <address>`, then `hc rm <address>`. Tell me the names in one line, and give `pi --session <id>` when I want one back. Never close a tab I opened, unless I name it.
 
 ## 4. Pass my answers back
 
