@@ -22,8 +22,7 @@ let original;
 pi.createCodemodeExtension()({ on() {}, registerTool(tool) { original = tool; } });
 pi.initTheme("dark");
 
-function row() {
-  const tool = resolve("codemode", () => original);
+function row(tool = resolve("codemode", () => original)) {
   return new pi.ToolExecutionComponent("codemode", "id", { code: "return 42" }, {}, tool, { requestRender() {} }, import.meta.dirname);
 }
 
@@ -50,6 +49,26 @@ test("codemode folds a live run and keeps Pi's full view after repeated toggles"
   r.setExpanded(false);
   assert.deepEqual(lines(r), compact);
   assert.equal(resolve("bash", () => original), original);
+});
+
+test("compact and expanded rows use Pi's pending, success and error backgrounds", () => {
+  const r = row();
+  const stock = row(original);
+  for (const [message, partial] of [[{ content: [] }, true], [result, false], [{ ...result, isError: true }, false]]) {
+    stock.updateResult(message, partial);
+    r.updateResult(message, partial);
+    const title = stock.render(80).find(line => line.includes("codemode"));
+    const [background] = title.match(/^\x1b\[48;[\d;]+m/);
+    for (const expanded of [false, true]) {
+      r.setExpanded(expanded);
+      const body = r.render(80).slice(1);
+      assert.ok(body.length && body.every(line => line.startsWith(background)));
+      if (!expanded) {
+        const [prefix] = r.render(18)[1].split("...");
+        assert.ok(prefix.lastIndexOf(background) > prefix.lastIndexOf("\x1b[0m"), "the ellipsis keeps its background");
+      }
+    }
+  }
 });
 
 test("replayed runs show script errors and failed or cancelled nested calls", () => {
