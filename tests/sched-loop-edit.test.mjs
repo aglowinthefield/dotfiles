@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 const sched = fileURLToPath(new URL("../dot_local/bin/executable_sched", import.meta.url));
 const hash = (text) => createHash("sha256").update(text).digest("hex");
-const intakeSkill = "---\nname: intake\n---\nFile up to 8.\n", weekly = "# Weekly\nPropose 3.\n";
+const intakeSkill = "---\nname: intake\ndescription: Files cards\n---\nFile up to 8.\n", weekly = "# Weekly\nPropose 3.\n";
 const silk = ".agents/skills/silk-remix-intake-local", retro = ".agents/skills/session-retro", source = "garden/skills/skills/session-retro/references/weekly.md";
 
 /** A home with both loops, a skills repo with its own origin, and a systemctl that logs its calls. */
@@ -23,7 +23,19 @@ function home(t, { intake = "exit 0", status = "echo 'On.'" } = {}) {
   put(`${retro}/references/weekly.md`, weekly);
   put(`${retro}/scripts/retro-loop`, `#!/bin/bash\n${status}\n`);
   put(".agents/skills/loops/SKILL.md", "| Loop | Runs | Gate | I answer in | Off rule |\n| `silk-intake`, with its half | nightly | g | Triage | every 30 nights |\n");
-  put("bin/systemctl", `#!/bin/bash\necho "$*" >>"$HOME/calls"\ncase "$*" in *cat*) printf '[Timer]\\nOnCalendar=daily\\nOnCalendar=\\nOnCalendar=*-*-* 03:30:00\\n' ;; *Description*) echo 'Files cards' ;; *ActiveState*) echo active ;; esac\n`);
+  // The timer's state is a file, so a test can see what an action left behind.
+  put("active", "active\n");
+  put("bin/systemctl", `#!/bin/bash
+echo "$*" >>"$HOME/calls"
+case "$*" in
+  *cat*) printf '[Timer]\\nOnCalendar=daily\\nOnCalendar=\\nOnCalendar=*-*-* 03:30:00\\n' ;;
+  *Description*) echo 'Files cards' ;;
+  *ActiveState*) cat "$HOME/active" ;;
+  *disable*) echo inactive >"$HOME/active" ;;
+  *enable*) echo active >"$HOME/active" ;;
+  *try-restart*) [ ! -e "$HOME/refuse" ] || { rm "$HOME/refuse"; exit 1; } ;;
+esac
+`);
   put("bin/systemd-analyze", `#!/bin/bash\n[[ $* != *nonsense* ]]\n`);
   const env = { ...process.env, HOME: dir, PATH: `${dir}/bin:${process.env.PATH}`, GIT_CONFIG_GLOBAL: at("gitconfig") };
   put("gitconfig", "[user]\nname = T\nemail = t@example.com\n[init]\ndefaultBranch = main\n");
@@ -35,6 +47,8 @@ function home(t, { intake = "exit 0", status = "echo 'On.'" } = {}) {
   return {
     at, put, git, read: (path) => readFileSync(at(path), "utf8"),
     calls: () => (existsSync(at("calls")) ? readFileSync(at("calls"), "utf8").trim().split("\n") : []),
+    show: (name) => JSON.parse(spawnSync("bash", [sched, "--loops", name], { env, encoding: "utf8" }).stdout),
+    start: (args, input) => new Promise((done) => { const child = spawn("bash", [sched, "--loops", ...args], { env }); child.on("close", done); child.stdin.end(input); }),
     run: (args, input = "") => spawnSync("bash", [sched, "--loops", ...args], { env, input, encoding: "utf8" }),
   };
 }
@@ -54,7 +68,7 @@ test("one loop shows its effective schedule, its files, where it is answered and
 
 test("saving keeps the old text, and refuses stale, empty or headless instructions", (t) => {
   const h = home(t), file = `${silk}/SKILL.md`, next = intakeSkill.replace("8", "5");
-  for (const [text, was, why] of [[next, "old", /changed since/], [" \n", hash(intakeSkill), /can't be empty/], ["File 5.\n", hash(intakeSkill), /---/]]) {
+  for (const [text, was, why] of [[next, "old", /changed since/], [" \n", hash(intakeSkill), /can't be empty/], ["File 5.\n", hash(intakeSkill), /---/], ["---\nname: intake\nFile 5.\n", hash(intakeSkill), /---/]]) {
     const r = h.run(["silk-intake", "save", was], text);
     assert.equal(r.status, 1);
     assert.match(r.stderr, why);
@@ -73,12 +87,32 @@ test("instructions from the skills repo are pushed there, or nothing is saved", 
   assert.match(h.run(["retro-loop", "save", hash(weekly)], next).stderr, /nothing was saved/);
   assert.deepEqual([h.read(file), h.read(source), h.git("garden/skills", "status", "-sb")], [weekly, weekly, "## main...origin/main"]);
   rmSync(h.at("origin.git/hooks/pre-receive"));
-  h.put("garden/skills/draft", "x");
-  assert.match(h.run(["retro-loop", "save", hash(weekly)], next).stderr, /unfinished work/);
-  rmSync(h.at("garden/skills/draft"));
+  // Work in progress in the checkout is neither published nor changed.
+  h.put("garden/skills/draft", "x"); h.git("garden/skills", "add", "."); h.git("garden/skills", "commit", "-qm", "private");
+  h.put(source, "half an edit");
+  const mine = h.git("garden/skills", "rev-parse", "HEAD");
   assert.equal(h.run(["retro-loop", "save", hash(weekly)], next).status, 0);
   assert.equal(h.read(file), next);
   assert.equal(h.git("origin.git", "show", "main:skills/session-retro/references/weekly.md"), next.trim());
+  assert.equal(h.git("origin.git", "diff", "--name-only", "main~1", "main"), "skills/session-retro/references/weekly.md");
+  assert.deepEqual([h.git("garden/skills", "rev-parse", "HEAD"), h.read(source)], [mine, "half an edit"]);
+  // As after a save that was cut off before the install.
+  h.put(file, weekly);
+  assert.match(h.run(["retro-loop", "save", hash(weekly)], "# Weekly\n").stderr, /on GitHub are different/);
+});
+
+test("a push that lands and loses its answer still counts", (t) => {
+  const h = home(t), next = "# Weekly\nPropose 2.\n";
+  h.put("bin/git", `#!/bin/bash\nPATH=\${PATH#*:}\ngit "$@" || exit\n[[ " $* " != *" push "* ]]\n`);
+  assert.equal(h.run(["retro-loop", "save", hash(weekly)], next).status, 0);
+  assert.equal(h.read(`${retro}/references/weekly.md`), next);
+});
+
+test("of two saves of the same text at once, one is refused", async (t) => {
+  const h = home(t), texts = ["5", "6"].map((n) => intakeSkill.replace("8", n));
+  const codes = await Promise.all(texts.map((text) => h.start(["silk-intake", "save", hash(intakeSkill)], text)));
+  assert.deepEqual([...codes].sort(), [0, 1]);
+  assert.equal(h.read(`${silk}/SKILL.md`), texts[codes.indexOf(0)]);
 });
 
 test("a schedule is an override that goes away again, and a bad one changes nothing", (t) => {
@@ -88,19 +122,39 @@ test("a schedule is an override that goes away again, and a bad one changes noth
   assert.equal(h.run(["retro-loop", "schedule", "Mon *-*-* 06:00:00"]).status, 0);
   assert.match(h.read(file), /\[Timer\]\nOnCalendar=\nOnCalendar=Mon \*-\*-\* 06:00:00\n$/);
   assert.deepEqual(h.calls(), ["--user daemon-reload", "--user try-restart retro-loop.timer"]);
+  const before = h.read(file);
+  h.put("refuse", "");
+  assert.match(h.run(["retro-loop", "schedule", "daily"]).stderr, /the old one is back/);
+  assert.equal(h.read(file), before);
   assert.equal(h.run(["retro-loop", "schedule", ""]).status, 0);
   assert.ok(!existsSync(h.at(file)));
 });
 
-test("pause, run and resume reach only the loop's own units, and resume clears an off rule that can be cleared", (t) => {
-  const h = home(t, { intake: `[ "$1" = resume ] || [ "$2" != --sentry ]`, status: "echo 'OFF: nothing accepted'" });
-  for (const action of ["pause", "run", "resume"]) assert.equal(h.run(["silk-intake", action]).status, 0);
-  assert.deepEqual(h.calls(), [
-    "--user disable --now silk-intake.timer", "--user start --no-block silk-intake.service",
-    "intake on", "intake on --sentry", "intake resume --sentry", "--user enable --now silk-intake.timer",
-  ]);
-  const ended = h.run(["retro-loop", "resume"]);
-  assert.equal(ended.status, 1);
-  assert.match(ended.stderr, /off rule ended it/);
+test("pause and resume leave an off rule alone, and restart clears it", (t) => {
+  const h = home(t, { intake: `[ "$1" != resume ] || touch "$HOME/on"\n[ "$2" != --sentry ] || [ -e "$HOME/on" ]` });
+  assert.deepEqual([h.show("silk-intake").paused, h.show("silk-intake").stopped], [false, ["Sentry"]]);
+  assert.equal(h.run(["silk-intake", "pause"]).status, 0);
+  assert.equal(h.show("silk-intake").paused, true);
+  assert.equal(h.run(["silk-intake", "resume"]).status, 0);
+  assert.deepEqual([h.show("silk-intake").paused, h.show("silk-intake").stopped], [false, ["Sentry"]]);
+  assert.equal(h.run(["silk-intake", "restart"]).status, 0);
+  assert.deepEqual(h.show("silk-intake").stopped, []);
+  assert.deepEqual(h.calls().filter((call) => call.includes("resume")), ["intake resume --sentry"]);
+  assert.equal(h.run(["silk-intake", "run"]).status, 0);
+  assert.equal(h.calls().at(-1), "--user start --no-block silk-intake.service");
   assert.equal(h.run(["silk-intake", "delete"]).status, 1);
+});
+
+test("a loop that ended, or whose gate is broken, can't be resumed or run", (t) => {
+  for (const [status, why, stopped] of [["echo 'OFF: nothing accepted'", /off rule/, ["retro-loop"]], ["echo broken >&2; exit 1", /can't check its off rule/, []]]) {
+    const h = home(t, { status });
+    h.put("active", "inactive\n");
+    assert.deepEqual(h.show("retro-loop").stopped, stopped);
+    for (const action of ["resume", "run", "restart"]) {
+      const r = h.run(["retro-loop", action]);
+      assert.equal(r.status, 1);
+      assert.match(r.stderr, action === "restart" ? /for good/ : why);
+    }
+    assert.ok(!h.calls().some((call) => /enable|start/.test(call)));
+  }
 });
