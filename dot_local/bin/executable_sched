@@ -4,7 +4,12 @@
 #
 #   sched           this machine and the tailnet
 #   sched --local   this machine only; peers run this over ssh
-#   sched --loops   this machine's recurring agent loops, as JSON for Herdr's sidebar
+#   sched --loops   this machine's recurring agent loops, as JSON for Topiary
+#   sched --loops NAME                  what one loop does: schedule, instructions, limits script, past runs
+#   sched --loops NAME pause|resume     stop or start its timer; resume also restarts what its off rule stopped
+#   sched --loops NAME run              start a run now
+#   sched --loops NAME schedule WHEN    a systemd calendar expression; "" goes back to the unit's own
+#   sched --loops NAME save SHA256      replace its instructions with stdin, if they still have that hash
 #
 # Peers don't need sched installed: the script is piped to `bash -s` over ssh.
 # They do need jq. Piped output is tab-separated with a HOST column; on a
@@ -160,6 +165,116 @@ loop() { # name, half or '', what to call the half or '', gate command...
         elif $t.ActiveState == "failed" then "its timer failed" else null end) }'
 }
 
+# Sets where one loop's files are. Only these loops can be shown or changed.
+loop_files() {
+  local skills=$HOME/.agents/skills
+  repo='' source=''
+  case $1 in
+    silk-intake) instructions=$skills/silk-remix-intake-local/SKILL.md gate=$skills/silk-remix-intake-local/scripts/intake.mjs ;;
+    # `npx skills` installs this one, so an edit has to land in its repo or the next update undoes it.
+    retro-loop) instructions=$skills/session-retro/references/weekly.md gate=$skills/session-retro/scripts/retro-loop
+      repo=$HOME/garden/skills source=skills/session-retro/references/weekly.md ;;
+    *) echo "no loop named $1" >&2; return 1 ;;
+  esac
+  state=$HOME/.local/state/$1
+  override=$HOME/.config/systemd/user/$1.timer.d/schedule.conf
+}
+
+hash_of() { sha256sum "$1" | cut -d' ' -f1; }
+
+show_loop() { # name
+  local about published='' table
+  about=$(systemctl --user show -p Description --value "$1.service") || return
+  # When the loop ends and where I answer are written once, in the loops skill's table.
+  table=$(grep -m1 "^| \`$1\`" "$HOME/.agents/skills/loops/SKILL.md" 2>/dev/null)
+  [ -z "$repo" ] || published=$(git -C "$repo" remote get-url origin | sed -E 's#^.*[:/]([^/]+/[^/]+)$#\1#; s#\.git$##')
+  [ -e "$state/ledger.jsonl" ] || set -- "$1" /dev/null
+  jq -n --arg name "$1" --arg about "$about" --arg table "$table" --arg published "$published" \
+    --arg timer "$(systemctl --user cat "$1.timer")" --arg active "$(systemctl --user show -p ActiveState --value "$1.timer")" \
+    --arg zone "$(date +%Z)" --arg path "$instructions" --arg hash "$(hash_of "$instructions")" --rawfile text "$instructions" \
+    --arg gate "$gate" --rawfile script "$gate" --slurpfile ledger "${2:-$state/ledger.jsonl}" '
+    ($table | split("|") | map(gsub("^ +| +$"; ""))) as $cells |
+    # An empty OnCalendar= drops the ones before it, as systemd does.
+    (reduce ($timer | split("\n")[] | capture("^OnCalendar=(?<v>.*)$").v) as $v ([]; if $v == "" then [] else . + [$v] end)) as $when |
+    { name: $name, about: $about, schedule: ($when | join("; ")), zone: $zone, paused: ($active != "active"),
+      answers: ($cells[4] // ""), ends: ($cells[5] // ""),
+      instructions: { path: $path, text: $text, hash: $hash, published: $published },
+      limits: { path: $gate, text: $script },
+      runs: [$ledger[] | select((.event // "") | test("(^|-)finished$"))
+        | { at, half: (.event | rtrimstr("finished") | rtrimstr("-")), summary: (.summary // "") }] | reverse | .[:30] }'
+}
+
+resume_loop() { # name
+  local out half
+  case $1 in
+    silk-intake)
+      for half in '' --sentry; do
+        intake $half 2>/dev/null; [ $? = 1 ] || continue
+        "$gate" resume $half || return
+      done ;;
+    retro-loop)
+      out=$(retro 2>&1) || { echo "its off rule ended it, so it can't resume: ask an agent to change the rule first" >&2; return 1; } ;;
+  esac
+  systemctl --user enable --now "$1.timer"
+}
+
+set_schedule() { # name, calendar expression
+  local dir=${override%/*}
+  if [ -z "$2" ]; then rm -f "$override"
+  else
+    [[ $2 != *$'\n'* ]] && systemd-analyze calendar -- "$2" >/dev/null 2>&1 || { echo "systemd can't read the schedule \"$2\"" >&2; return 1; }
+    mkdir -p "$dir" && printf '# Set with sched --loops. Delete this file to use the unit'"'"'s own schedule.\n[Timer]\nOnCalendar=\nOnCalendar=%s\n' "$2" >"$override" || return
+  fi
+  systemctl --user daemon-reload || return
+  # A paused timer stays paused. A restart picks up the new time.
+  systemctl --user try-restart "$1.timer"
+}
+
+save_instructions() { # name, hash of the text that was edited; the new text is on stdin
+  local new
+  new=$(mktemp "$instructions.XXXXXX") || return
+  trap 'rm -f "$new"' RETURN
+  cat >"$new"; chmod --reference="$instructions" "$new"
+  grep -q '[^[:space:]]' "$new" || { echo "the instructions can't be empty" >&2; return 1; }
+  if [ "$(head -1 "$instructions")" = --- ] && [ "$(head -1 "$new")" != --- ]; then
+    echo "keep the block between the --- lines at the top: agents find the skill by it" >&2; return 1
+  fi
+  [ "$(hash_of "$instructions")" = "$2" ] || { echo "the instructions changed since you opened them: reload to see the new text" >&2; return 1; }
+  cmp -s "$new" "$instructions" && return
+  if [ -n "$repo" ]; then publish "$1" "$new" || return
+  else
+    mkdir -p "$state/instructions" && cp "$instructions" "$state/instructions/$(date -u +%Y%m%dT%H%M%SZ).md" || return
+  fi
+  mv "$new" "$instructions"
+}
+
+publish() { # name, new text; commits it to the skill's repo and pushes
+  local g=(git -C "$repo") before
+  [ "$("${g[@]}" branch --show-current)" = main ] && [ -z "$("${g[@]}" status --porcelain)" ] \
+    || { echo "$repo has unfinished work: commit it first" >&2; return 1; }
+  "${g[@]}" pull -q --ff-only origin main >&2 || return
+  cmp -s "$repo/$source" "$instructions" || { echo "the installed instructions are not the ones in $repo: run npx skills update -g -y" >&2; return 1; }
+  before=$("${g[@]}" rev-parse HEAD)
+  cat "$2" >"$repo/$source"
+  if ! { "${g[@]}" commit -qm "$1: edit its instructions from Topiary" -- "$source" && "${g[@]}" push -q origin main; } >&2; then
+    "${g[@]}" reset -q --soft "$before"; "${g[@]}" checkout -q "$before" -- "$source"
+    echo "couldn't publish the change, so nothing was saved" >&2; return 1
+  fi
+}
+
+if [ "${1:-}" = --loops ] && [ $# -gt 1 ]; then
+  loop_files "$2" || exit
+  case ${3:-show} in
+    show) show_loop "$2" ;;
+    pause) systemctl --user disable --now "$2.timer" ;;
+    resume) resume_loop "$2" ;;
+    run) systemctl --user start --no-block "$2.service" ;;
+    schedule) set_schedule "$2" "${4-}" ;;
+    save) save_instructions "$2" "${4-}" ;;
+    *) echo "unknown action $3" >&2; false ;;
+  esac
+  exit
+fi
 if [ "${1:-}" = --loops ]; then
   errors=$(mktemp); trap 'rm -f "$errors"' EXIT
   loops; exit

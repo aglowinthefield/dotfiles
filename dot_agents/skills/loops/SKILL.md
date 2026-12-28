@@ -34,6 +34,6 @@ Before building one, check whether an existing loop, skill or script covers it w
 | `silk-intake`, with its Sentry half | nightly | `silk-remix-intake-local/scripts/intake.mjs` | Topiary Triage | every 30 nights, per half, if I agreed with fewer than a third of its cards |
 | `retro-loop` | weekly | `session-retro/scripts/retro-loop` | Desk | at run 8 unless 3 fixes worked, or after 4 runs with nothing accepted |
 
-Update this table when a loop starts or stops. Then add or remove its line in `loops()` in the dotfiles' `sched` (`dot_local/bin/executable_sched`), which gives it a row under Loops in Herdr's sidebar. Name the timer, service and state folder after the loop, and give that line a read-only gate check that exits 1 when the loop is off and prints how many answers wait outside Topiary. Check the row with `sched --loops`.
+Update this table when a loop starts or stops. Then add or remove its line in `loops()` in the dotfiles' `sched` (`dot_local/bin/executable_sched`), and its files to `loop_files()` there. That gives it a row under Loops on Topiary's Today page and in Herdr's sidebar, and a page where I read and edit its instructions and schedule, pause it or run it. The page shows the table's last two columns, so keep them current. Name the timer, service and state folder after the loop, and give that line a read-only gate check that exits 1 when the loop is off and prints how many answers wait outside Topiary. Check the row with `sched --loops`.
 
 Copy from `retro-loop` when building one: it is the smaller of the two.
