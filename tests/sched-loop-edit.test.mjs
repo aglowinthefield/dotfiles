@@ -33,7 +33,7 @@ case "$*" in
   *ActiveState*) cat "$HOME/active" ;;
   *disable*) echo inactive >"$HOME/active" ;;
   *enable*) echo active >"$HOME/active" ;;
-  *try-restart*) [ ! -e "$HOME/refuse" ] || { rm "$HOME/refuse"; exit 1; } ;;
+  *try-restart*) [ ! -e "$HOME/refuse" ] || { rm "$HOME/refuse"; [ ! -e "$HOME/refuse-more" ] || mv "$HOME/refuse-more" "$HOME/refuse"; exit 1; } ;;
 esac
 `);
   put("bin/systemd-analyze", `#!/bin/bash\n[[ $* != *nonsense* ]]\n`);
@@ -68,7 +68,7 @@ test("one loop shows its effective schedule, its files, where it is answered and
 
 test("saving keeps the old text, and refuses stale, empty or headless instructions", (t) => {
   const h = home(t), file = `${silk}/SKILL.md`, next = intakeSkill.replace("8", "5");
-  for (const [text, was, why] of [[next, "old", /changed since/], [" \n", hash(intakeSkill), /can't be empty/], ["File 5.\n", hash(intakeSkill), /---/], ["---\nname: intake\nFile 5.\n", hash(intakeSkill), /---/]]) {
+  for (const [text, was, why] of [[next, "old", /changed since/], [" \n", hash(intakeSkill), /can't be empty/], ["File 5.\n", hash(intakeSkill), /---/], ["---\nname: intake\nFile 5.\n", hash(intakeSkill), /---/], ["---\nname: intake\nname: other\n---\nFile 5.\n", hash(intakeSkill), /---/]]) {
     const r = h.run(["silk-intake", "save", was], text);
     assert.equal(r.status, 1);
     assert.match(r.stderr, why);
@@ -101,6 +101,24 @@ test("instructions from the skills repo are pushed there, or nothing is saved", 
   assert.match(h.run(["retro-loop", "save", hash(weekly)], "# Weekly\n").stderr, /on GitHub are different/);
 });
 
+test("commits that reach GitHub while a save is made are not undone by it", (t) => {
+  const h = home(t), next = "# Weekly\nPropose 2.\n";
+  // Someone pushes, and this repo fetches it, just before the save's commit is made.
+  h.put("bin/git", `#!/bin/bash
+PATH=\${PATH#*:}
+if [[ " $* " == *" commit-tree "* && ! -e "$HOME/other" ]]; then
+  git clone -q "$HOME/origin.git" "$HOME/other"; echo theirs >"$HOME/other/theirs"
+  git -C "$HOME/other" add . && git -C "$HOME/other" commit -qm theirs && git -C "$HOME/other" push -q origin main
+  git -C "$HOME/garden/skills" fetch -q origin main
+fi
+git "$@"
+`);
+  assert.match(h.run(["retro-loop", "save", hash(weekly)], next).stderr, /nothing was saved/);
+  assert.equal(h.read(`${retro}/references/weekly.md`), weekly);
+  assert.equal(h.run(["retro-loop", "save", hash(weekly)], next).status, 0);
+  assert.equal(h.git("origin.git", "show", "main:theirs"), "theirs");
+});
+
 test("a push that lands and loses its answer still counts", (t) => {
   const h = home(t), next = "# Weekly\nPropose 2.\n";
   h.put("bin/git", `#!/bin/bash\nPATH=\${PATH#*:}\ngit "$@" || exit\n[[ " $* " != *" push "* ]]\n`);
@@ -123,9 +141,13 @@ test("a schedule is an override that goes away again, and a bad one changes noth
   assert.match(h.read(file), /\[Timer\]\nOnCalendar=\nOnCalendar=Mon \*-\*-\* 06:00:00\n$/);
   assert.deepEqual(h.calls(), ["--user daemon-reload", "--user try-restart retro-loop.timer"]);
   const before = h.read(file);
+  h.put(file, before + "RandomizedDelaySec=60\n");
   h.put("refuse", "");
   assert.match(h.run(["retro-loop", "schedule", "daily"]).stderr, /the old one is back/);
-  assert.equal(h.read(file), before);
+  assert.equal(h.read(file), before + "RandomizedDelaySec=60\n");
+  h.put("refuse", ""); h.put("refuse-more", "");
+  assert.match(h.run(["retro-loop", "schedule", "daily"]).stderr, /putting the old one back failed too/);
+  assert.deepEqual(readdirSync(dirname(h.at(file))), ["schedule.conf"], "no temporary file is left");
   assert.equal(h.run(["retro-loop", "schedule", ""]).status, 0);
   assert.ok(!existsSync(h.at(file)));
 });

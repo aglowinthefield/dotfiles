@@ -193,6 +193,8 @@ loop_files() {
   override=$HOME/.config/systemd/user/$1.timer.d/schedule.conf
 }
 
+repo_name() { git -C "$repo" remote get-url origin | sed -E 's#^.*[:/]([^/]+/[^/]+)$#\1#; s#\.git$##'; }
+
 hash_of() { sha256sum "$1" | cut -d' ' -f1; }
 
 stopped_halves() { # prints each half that its off rule stopped
@@ -213,7 +215,7 @@ still_on() { # fails when its off rule stopped all of it, or can't be checked
 }
 
 show_loop() { # name
-  local about published='' table timer active stopped text ledger=$state/ledger.jsonl
+  local about published='' table timer active stopped text hash ledger=$state/ledger.jsonl
   about=$(systemctl --user show -p Description --value "$1.service") || return
   timer=$(systemctl --user cat "$1.timer") || return
   active=$(systemctl --user show -p ActiveState --value "$1.timer") && [ -n "$active" ] || return
@@ -222,15 +224,14 @@ show_loop() { # name
   # When the loop ends and where I answer are written once, in the loops skill's table.
   table=$(grep -m1 "^| \`$1\`" "$HOME/.agents/skills/loops/SKILL.md" 2>/dev/null)
   if [ -n "$repo" ]; then
-    published=$(git -C "$repo" remote get-url origin) || return
-    published=$(sed -E 's#^.*[:/]([^/]+/[^/]+)$#\1#; s#\.git$##' <<<"$published")
+    published=$(repo_name) && [ -n "$published" ] || return
   fi
   [ -e "$ledger" ] || ledger=/dev/null
   # One copy, so the hash is of the text shown even when a save lands meanwhile.
-  text=$(mktemp) && cp "$instructions" "$text" || return
+  text=$(mktemp) && cp "$instructions" "$text" && hash=$(hash_of "$text") && [ -n "$hash" ] || return
   jq -n --arg name "$1" --arg about "$about" --arg table "$table" --arg published "$published" \
     --arg timer "$timer" --arg active "$active" --arg stopped "$stopped" --argjson restarts "$restarts" \
-    --arg zone "$(date +%Z)" --arg path "$instructions" --arg hash "$(hash_of "$text")" --rawfile text "$text" \
+    --arg zone "$(date +%Z)" --arg path "$instructions" --arg hash "$hash" --rawfile text "$text" \
     --arg gate "$gate" --rawfile script "$gate" --slurpfile ledger "$ledger" '
     ($table | split("|") | map(gsub("^ +| +$"; ""))) as $cells |
     # An empty OnCalendar= drops the ones before it, as systemd does.
@@ -246,35 +247,37 @@ show_loop() { # name
   rm -f "$text"; return $code
 }
 
-restart_loop() { # name; turns on again what its off rule stopped
+restart_loop() { # turns on again what its off rule stopped; a paused timer stays paused
   local stopped i
   [ "$restarts" = true ] || { echo "its off rule ended it for good: ask an agent to change the rule first" >&2; return 1; }
   stopped=$(stopped_halves) || return
   for i in "${!halves[@]}"; do
     ! grep -qx "${halves[i]}" <<<"$stopped" || "$gate" resume ${flags[i]} || return
   done
-  systemctl --user enable --now "$1.timer"
 }
 
-apply_schedule() { # name, calendar expression or ''; a rename, so the file is never half written
-  if [ -z "$2" ]; then rm -f "$override" || return
-  else
-    mkdir -p "${override%/*}" \
-      && printf '# Set with sched --loops. Delete this file to use the unit'"'"'s own schedule.\n[Timer]\nOnCalendar=\nOnCalendar=%s\n' "$2" >"$override.new" \
-      && mv "$override.new" "$override" || return
-  fi
-  # A paused timer stays paused. A restart picks up the new time.
+resume_loop() { still_on && systemctl --user enable --now "$1.timer"; } # name
+
+load_schedule() { # name; a paused timer stays paused, and a restart picks up the new time
   systemctl --user daemon-reload && systemctl --user try-restart "$1.timer"
 }
 
-set_schedule() { # name, calendar expression or ''
-  local before
+set_schedule() { # name, calendar expression, or '' for the unit's own
+  local before='' new
   if [ -n "$2" ]; then
     [[ $2 != *$'\n'* ]] && systemd-analyze calendar -- "$2" >/dev/null 2>&1 || { echo "systemd can't read the schedule \"$2\"" >&2; return 1; }
   fi
-  before=$(sed -n 's/^OnCalendar=\(..*\)/\1/p' "$override" 2>/dev/null)
-  apply_schedule "$1" "$2" && return
-  apply_schedule "$1" "$before"
+  # Files are written beside the override and renamed. systemd reads only names that end in .conf.
+  mkdir -p "${override%/*}" || return
+  if [ -e "$override" ]; then before=$(mktemp "$override.XXXXXX") && cp "$override" "$before" || return; fi
+  if [ -z "$2" ]; then rm -f "$override"
+  else
+    new=$(mktemp "$override.XXXXXX") && chmod 644 "$new" \
+      && printf '# Set with sched --loops. Delete this file to use the unit'"'"'s own schedule.\n[Timer]\nOnCalendar=\nOnCalendar=%s\n' "$2" >"$new" \
+      && mv "$new" "$override"
+  fi && load_schedule "$1" && { rm -f "$before"; return; }
+  if [ -n "$before" ]; then mv "$before" "$override"; else rm -f "$override"; fi && load_schedule "$1" \
+    || { echo "systemd refused the schedule, and putting the old one back failed too: check systemctl --user status $1.timer" >&2; return 1; }
   echo "systemd refused the schedule, so the old one is back" >&2; return 1
 }
 
@@ -288,7 +291,7 @@ save_instructions() { # name, hash of the text that was edited; the new text is 
   trap 'rm -f "$new"' RETURN
   cat >"$new" && chmod --reference="$instructions" "$new" || return
   grep -q '[^[:space:]]' "$new" || { echo "the instructions can't be empty" >&2; return 1; }
-  if [ -n "$(front "$instructions")" ] && [ "$(front "$new" | grep -cE '^(name|description): *[^ ]')" != 2 ]; then
+  if [ -n "$(front "$instructions")" ] && [ "$(front "$new" | grep -oE '^(name|description):' | sort | tr -d '\n')" != description:name: ]; then
     echo "keep the name and description between the --- lines at the top: agents find the skill by them" >&2; return 1
   fi
   [ "$(hash_of "$instructions")" = "$2" ] || { echo "the instructions changed since you opened them: reload to see the new text" >&2; return 1; }
@@ -304,33 +307,36 @@ save_instructions() { # name, hash of the text that was edited; the new text is 
 # or changed, so work in progress there is neither published nor in the way. The time limits end it before
 # Topiary's own minute is up.
 publish() { # name, new text
-  local g=(timeout 15 git -C "$repo") blob tree commit sign=() index
+  local published base g=(timeout --foreground -k 5 15 git -C "$repo") blob tree commit sign=() index
+  published=$(repo_name) || return
   "${g[@]}" fetch -q origin main >&2 || { echo "couldn't reach GitHub, so nothing was saved" >&2; return 1; }
-  # Also true after a save that was cut off between the push and the install.
-  "${g[@]}" show "origin/main:$source" | cmp -s - "$instructions" \
-    || { echo "the instructions on GitHub are different: run npx skills update -g -y, then edit those" >&2; return 1; }
+  # One commit for every step below: another fetch in this repo can move the branch at any time.
+  base=$("${g[@]}" rev-parse --verify refs/remotes/origin/main) || return
+  # They also differ after a save that was cut off between the push and the install.
+  "${g[@]}" show "$base:$source" | cmp -s - "$instructions" \
+    || { echo "the instructions on GitHub are different: run npx skills add $published -g -y -s session-retro, then edit those" >&2; return 1; }
   index=$(mktemp -u)
   blob=$("${g[@]}" hash-object -w "$2") \
-    && GIT_INDEX_FILE=$index "${g[@]}" read-tree origin/main \
+    && GIT_INDEX_FILE=$index "${g[@]}" read-tree "$base" \
     && GIT_INDEX_FILE=$index "${g[@]}" update-index --cacheinfo "100644,$blob,$source" \
     && tree=$(GIT_INDEX_FILE=$index "${g[@]}" write-tree)
   local code=$?
   rm -f "$index"; [ $code = 0 ] || return
   [ "$("${g[@]}" config --bool commit.gpgsign)" != true ] || sign=(-S)
-  commit=$("${g[@]}" commit-tree "${sign[@]}" -p origin/main -m "$1: edit its instructions from Topiary" "$tree") || return
+  commit=$("${g[@]}" commit-tree "${sign[@]}" -p "$base" -m "$1: edit its instructions from Topiary" "$tree") || return
   "${g[@]}" push -q origin "$commit:refs/heads/main" >&2 && return
   # A push can land and still lose its answer.
   if ! "${g[@]}" fetch -q origin main >&2; then
     echo "GitHub stopped answering, so the change may be published but is not in use here: try again later" >&2; return 1
   fi
-  "${g[@]}" merge-base --is-ancestor "$commit" origin/main || { echo "couldn't publish the change, so nothing was saved" >&2; return 1; }
+  "${g[@]}" merge-base --is-ancestor "$commit" refs/remotes/origin/main || { echo "couldn't publish the change, so nothing was saved" >&2; return 1; }
 }
 
 change() { # command...; one change at a time to a loop
   mkdir -p "$state" || return
   # The lock is closed for the command, so nothing it leaves running can hold it.
   ( flock -w 20 9 || { echo "another change to this loop is still being made: try again" >&2; exit 1; }
-    "$@" 9>&- ) 9>"$state/edit.lock"
+    "$@" 9>&- ) 9>>"$state/edit.lock"
 }
 
 if [ "${1:-}" = --loops ]; then
@@ -340,8 +346,8 @@ if [ "${1:-}" = --loops ]; then
   case ${3:-show} in
     show) show_loop "$2" ;;
     pause) change systemctl --user disable --now "$2.timer" ;;
-    resume) still_on && change systemctl --user enable --now "$2.timer" ;;
-    restart) change restart_loop "$2" ;;
+    resume) change resume_loop "$2" ;;
+    restart) change restart_loop ;;
     run) still_on && systemctl --user start --no-block "$2.service" ;;
     schedule) change set_schedule "$2" "${4-}" ;;
     save) change save_instructions "$2" "${4-}" ;;
