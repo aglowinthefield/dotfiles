@@ -4,6 +4,7 @@
 #
 #   sched           this machine and the tailnet
 #   sched --local   this machine only; peers run this over ssh
+#   sched --loops   this machine's recurring agent loops, as JSON for Herdr's sidebar
 #
 # Peers don't need sched installed: the script is piped to `bash -s` over ssh.
 # They do need jq. Piped output is tab-separated with a HOST column; on a
@@ -91,6 +92,77 @@ local_jobs() {
   cron_jobs
 }
 
+# A loop's gate, asked read-only: prints how many answers it waits for outside Topiary
+# (nothing means 0). Exits 0 when the loop is on, 1 when its off rule stopped it.
+intake() { "$HOME/.agents/skills/silk-remix-intake-local/scripts/intake.mjs" on "$@"; }
+retro() {
+  local out
+  out=$("$HOME/.agents/skills/session-retro/scripts/retro-loop" status) || return 2
+  grep -cE '^[^[:space:]]+  open  ' <<<"$out"
+  [[ ${out%%$'\n'*} != *"OFF: "* ]]
+}
+
+loops() {
+  local rows
+  # One line per loop. It expects <name>.timer, <name>.service and ~/.local/state/<name>/ledger.jsonl
+  # with a "finished" event per run. A second half is <name>-<half>.service and "<half>-finished".
+  # Optional: a "resumed" event when an off loop starts again, and a <half>-down file during an outage.
+  rows=$(
+    loop silk-intake '' intake || exit
+    loop silk-intake sentry intake --sentry || exit
+    loop retro-loop '' retro || exit
+  ) || { echo "can't read this machine's timers" >&2; return 1; }
+  jq -s '{loops: .}' <<<"$rows"
+}
+
+last_at() { # event; prints its last time in epoch seconds, 0 when there is none
+  local at
+  at=$(jq -rn --arg event "$1" 'last(inputs | select(.event == $event)).at // empty' "$state/ledger.jsonl" 2>&1) \
+    && at=$(date -d "${at:-@0}" +%s 2>&1)
+  local code=$?
+  echo "$at"; return $code
+}
+
+# Facts only, times in UTC or null. The reader decides what counts as failed or missed.
+loop() { # name, half or '', gate command...
+  local name=$1 half=$2 state=$HOME/.local/state/$1 timer svc finished='' resumed='' open err='' off=false code
+  shift 2
+  timer=$(systemctl --user show --timestamp=unix "$name.timer") || return
+  svc=$(systemctl --user show --timestamp=unix "$name${half:+-$half}.service") || return
+  # A loop has no ledger until its first run.
+  if [ -e "$state/ledger.jsonl" ]; then
+    finished=$(last_at "${half:+$half-}finished") && resumed=$(last_at "${half:+$half-}resumed") || err="ledger: $finished$resumed"
+  fi
+  open=$("$@" 2>"$errors"); code=$?
+  # A gate that crashes can also exit 1, but only a crash writes to stderr.
+  if [ $code = 1 ] && [ ! -s "$errors" ]; then off=true
+  elif [ $code != 0 ]; then err="gate: $(grep -m1 . "$errors" || echo "exit $code")"; fi
+  # The service file's age, and when the timer was enabled: neither owes a run from before it.
+  jq -n --arg name "$name" --arg half "$half" --arg timer "$timer" --arg svc "$svc" --arg finished "$finished" \
+    --arg resumed "$resumed" --arg open "$open" --argjson off $off --arg err "$err" \
+    --arg written "$(stat -Lc %Y "$(sed -n 's/^FragmentPath=//p' <<<"$svc")" 2>/dev/null)" \
+    --arg enabled "$(stat -c %Y "$HOME/.config/systemd/user/timers.target.wants/$name.timer" 2>/dev/null)" \
+    --arg down "$([ -z "$half" ] || stat -c %Y "$state/$half-down" 2>/dev/null)" '
+    def unit: split("\n") | map(capture("^(?<key>[^=]+)=(?<value>.*)")) | from_entries;
+    def time: ((. // "") | ltrimstr("@") | tonumber? // null) | if . == 0 or . == null then null else todate end;
+    ($timer | unit) as $t | ($svc | unit) as $s |
+    { name: $name, half: $half,
+      enabled: ($t.ActiveState == "active" and ($s.UnitFileState | IN("static", "enabled"))),
+      off: $off, last: ($t.LastTriggerUSec | time), next: ($t.NextElapseUSecRealtime | time),
+      # A half that waits for the other one has a queued job.
+      running: ($s.ActiveState == "activating" or ($s.Job // "" | . != "" and . != "0")),
+      failed: (if $s.ActiveState == "failed" then $s.InactiveEnterTimestamp | time else null end),
+      down: ($down | time), finished: ($finished | time), written: ($written | time),
+      started: ([$enabled, $resumed | time | values] | max), open: ($open | tonumber? // 0),
+      error: (if $err != "" then $err
+        elif $s.LoadState != "loaded" or $t.LoadState != "loaded" then "its units are not installed"
+        elif $t.ActiveState == "failed" then "its timer failed" else null end) }'
+}
+
+if [ "${1:-}" = --loops ]; then
+  errors=$(mktemp); trap 'rm -f "$errors"' EXIT
+  loops; exit
+fi
 if [ "${1:-}" = --local ]; then local_jobs; exit 0; fi # grep in cron_jobs exits 1 when there is no crontab
 
 tmp=$(mktemp -d)
