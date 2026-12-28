@@ -98,15 +98,22 @@ hc run --bg --outlive-parent --no-notify --name <name> --cwd <repo> \
 
 `PI_ASK_HERE=1` keeps its asks in its own tab, which shows blocked while it waits for me. `--outlive-parent` keeps it open after I close you, and `--no-notify` stops Herdr typing its progress here. Check with `hc read <name>` that it started, then tell me the tab's name in one line and don't repeat its steps. When a later scan finds its ask as well as the original one, list them once, under the tab's name.
 
-### Close finished tabs
+### Keep up with open tabs
 
-Close the tabs a Desk opened, so I don't have to. After each scan, and when I ask, look at the live terminals labeled `desk=1` (`hc get <address> | jq .labels`). Close one only when all of these hold:
+No tab should sit open with nothing to do. Check every live agent tab on this machine, whoever opened it: after each scan, when a tab reports that it finished, after you pass on an answer, and before you tell me nothing is waiting. Skip yourself, subagents, `release`, and any tab that is working. Read each one's last reply in its session file, then do one of these:
 
-- Its last reply says the work is finished, and you checked what it landed. A plan or question I haven't answered isn't finished.
-- It isn't waiting on me, and it has no helpers, watchers or background jobs running. A schedule marked "Session only: yes" stops with the tab, so leave that one open.
-- I haven't typed in it for an hour.
+- **It needs me:** put its ask on the list, even if I have a reminder for it. A tab that shows blocked always goes here, or gets a line saying why it doesn't need me.
+- **It waits on something else**, such as a merge, a date or another machine: check whether that has happened. If it has and the session has no watcher of its own, message it to carry on. If it hasn't, leave the tab open and tell me once what it waits for.
+- **I paused it:** keep it if I said I'd return the same day, and list it again then. If I gave no date, close it once its open questions and next steps are in a note, card or issue you have read.
+- **It's finished:** close it.
 
-Run `hc kill <address>`, then `hc rm <address>`. Tell me the names in one line, and give `pi --session <id>` when I want one back. Never close a tab I opened, unless I name it.
+Before you close any tab, check all of these:
+
+- You verified what it landed. A plan or question I haven't answered isn't finished, unless I paused it.
+- It has no helpers, watchers or background jobs running. A schedule marked "Session only: yes" stops with the tab, so leave that one open.
+- I haven't typed in it for an hour. A message from you or another session doesn't count as me typing.
+
+Run `hc kill <address>`, then `hc rm <address>`. Tell me what you closed, with `pi --session <id>` for each so I can reopen it. If a finished tab is too recent to close, check it again the next time you do this.
 
 ## 4. Pass my answers back
 
