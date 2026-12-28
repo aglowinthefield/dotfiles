@@ -1,4 +1,5 @@
 {{- if eq .chezmoi.os "windows" -}}
+{{- $schedule := ne .chezmoi.hostname "heart" -}}
 # Auto Dark Mode flips Windows' app and system theme between light and dark at
 # local sunrise and sunset. Windows Terminal ("theme": "system" plus a light/dark
 # colorScheme pair), VS Code (window.autoDetectColorScheme), Obsidian, Firefox
@@ -8,6 +9,8 @@
 # live in this repo. That needs location on: privacy.sexy's location policies
 # turn it off. The hours below are the schedule Auto Dark Mode uses if
 # Location is switched off in its settings.
+#
+# On heart the schedule is off, so Windows keeps whichever theme was picked by hand.
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
 {{ template "scoop-path.ps1" . }}
@@ -36,7 +39,7 @@ while (-not (Test-Path $config)) {
 # Patch only the keys this script owns. The service keeps writing its own
 # state into the same file, so chezmoi can't manage it as a whole.
 $yaml = Get-Content $config -Raw
-$yaml = $yaml -replace '(?m)^AutoThemeSwitchingEnabled: \w+', 'AutoThemeSwitchingEnabled: true'
+$yaml = $yaml -replace '(?m)^AutoThemeSwitchingEnabled: \w+', 'AutoThemeSwitchingEnabled: {{ $schedule }}'
 $yaml = $yaml -replace '(?m)^Sunrise: (\d{4}-\d\d-\d\d)T[^\r\n]*', "Sunrise: `$1T$lightAt.0000000"
 $yaml = $yaml -replace '(?m)^Sunset: (\d{4}-\d\d-\d\d)T[^\r\n]*', "Sunset: `$1T$darkAt.0000000"
 $yaml = $yaml -replace '(?ms)(^Location:.*?^  Enabled: )\w+', '${1}true'
@@ -66,9 +69,15 @@ Component:
 [IO.File]::WriteAllText((Join-Path $env:APPDATA 'AutoDarkMode\scripts.yaml'), $hook, (New-Object System.Text.UTF8Encoding($false)))
 {{ end -}}
 & $shell --add-autostart | Out-Host
+{{ if $schedule -}}
 & $shell --switch | Out-Host
+{{ end -}}
 {{ if dig "windowsDesktop" false . -}}
 if (Test-Path $themeScript) { & powershell -NoProfile -ExecutionPolicy Bypass -File $themeScript }
 {{ end -}}
+{{ if $schedule -}}
 Write-Host "Auto Dark Mode: sunrise/sunset (manual schedule $lightAt/$darkAt)."
+{{ else -}}
+Write-Host 'Auto Dark Mode: automatic switching is off on this machine.'
+{{ end -}}
 {{- end -}}
