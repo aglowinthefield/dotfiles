@@ -12,13 +12,15 @@ if ($Mode -eq 'auto') {
 $palette = @{
     dark = @{
         background = '#1a1d21'; background2 = '#282c34'; accent = '#b4bcc4'
-        text = '#e0dcd4'; accentText = '#1a1d21'; hover = '#3d424a'
+        text = '#f0efeb'; accentText = '#1a1d21'; hover = '#282c34'
         mutedBG = '#22262b'; border = '#3d424a'; redFlash = '#cdacac'; subtext = '#8b919a'
+        track = '#3d424a'; warning = '#d4ccb4'
     }
     light = @{
         background = '#f0efeb'; background2 = '#e0dcd4'; accent = '#5a6b7a'
-        text = '#1a1d21'; accentText = '#f0efeb'; hover = '#d8d6d3'
-        mutedBG = '#e5e3e0'; border = '#d8d6d3'; redFlash = '#8b6666'; subtext = '#5f5c58'
+        text = '#1a1d21'; accentText = '#f0efeb'; hover = '#e0dcd4'
+        mutedBG = '#e5e3e0'; border = '#b8b5b0'; redFlash = '#8b6666'; subtext = '#5f5c58'
+        track = '#d8d6d3'; warning = '#8b7e52'
     }
 }[$Mode]
 

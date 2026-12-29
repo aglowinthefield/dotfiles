@@ -6,9 +6,11 @@
     --background: #1a1d21;
     --background2: #282c34;
     --border: #3d424a;
-    --hover: #3d424a;
+    --hover: #282c34;
     --mutedBG: #22262b;
     --redFlash: #cdacac;
     --subtext: #8b919a;
-    --text: #e0dcd4;
+    --text: #f0efeb;
+    --track: #3d424a;
+    --warning: #d4ccb4;
 }

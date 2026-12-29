@@ -107,6 +107,8 @@ in a bar at the top. Explorer and the Windows taskbar stay in place.
 - `~/.config/whkd/whkdrc` holds the shortcuts. Restart whkd to apply them.
   Keep the table above in step with it.
 - `~/.config/yasb/` holds the bar. YASB reloads its YAML and CSS on its own.
+  It copies the Mac's StableBar, so change both together. `widgets.mjs` prints
+  the Claude, Codex and Tailscale text and needs Node.
 - `applications.json` is a pinned copy of the community
   [application-specific configuration](https://github.com/LGUG2Z/komorebi-application-specific-configuration).
   Refresh it with `komorebic fetch-asc`, copy the fetched file over it, and
