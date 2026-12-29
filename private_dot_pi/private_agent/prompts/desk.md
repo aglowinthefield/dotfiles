@@ -10,7 +10,7 @@ One Desk lasts one sitting, because a long session costs more on every turn. Whe
 
 ## 1. Collect
 
-Run these together:
+First run `mkdir -p ~/.local/state/desk && rm -f ~/.local/state/desk/items.json`, so my sidebar can't show the last Desk's list as yours. Then run these together:
 
 - `intercom` `list`: the live sessions on this machine. Skip subagents and yourself.
 - On yuzu, `topiary running`: cards waiting on me, from the one server every machine shares. Read each with `topiary show <id> --json`; the report is `runs[0].report`.
@@ -93,10 +93,26 @@ Name the machine on any item from another machine. Mark an item whose tab is clo
 
 Show the full list once, then again only when I say "list". Messages from tabs arrive while I'm reading, so don't make me find my place again:
 
-- Say only what changed, then how many items still wait. If a message changed nothing for me, one line is enough.
+- Say only what changed. Don't add how many items still wait: the sidebar shows them. If a message changed nothing for me, one line is enough.
 - Keep a question I asked you at the top until it's settled, including while your answer waits for my pick. A tab's message never pushes it down.
 - Repeat an older item only when it became urgent or something new depends on it, and say what changed.
 - Keep each item's number until it's settled, and give new items new numbers, so a short answer from me can't land on the wrong one. When I say "your picks", it covers only the items your last message showed with a pick.
+
+### The list in my sidebar
+
+Herdr's right sidebar shows my open items from one file on this machine. Write the whole file with the first list, and again before you reply whenever groups 1 to 3 change: an item added, settled, reworded, or moved to or from hold. With nothing open, write it with no lines between the markers. If the write fails, tell me the sidebar is out of date.
+
+```bash
+cd ~/.local/state/desk && jq -Rn --arg terminal "$HC_TERMINAL_ID" '{$terminal, written: (now | todate),
+  items: [inputs | split("|") | {id: .[0], kind: .[1], title: (.[2:] | join("|"))}]}' > items.new <<'ITEMS' && mv items.new items.json
+1a|decision|Keep the shop's old export format?
+4|do|Try the kiosk build
+ITEMS
+```
+
+- Include groups 1 to 3 only: a decision or an approval is `decision`, a hands-on check is `do`. Leave out what is on hold or handled.
+- `id` is the item's number in the list. `title` is a few plain words, with no pills or markdown.
+- The sidebar stops showing a list after 12 hours, so write it again when I come back after a break.
 
 ## Hand off
 
