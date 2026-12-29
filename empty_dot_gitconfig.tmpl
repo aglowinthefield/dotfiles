@@ -45,16 +45,23 @@
   {{- else }}
   program = ssh-keygen
   {{- end }}
+{{- if eq .chezmoi.hostname "tomauty" }}
+
+# This machine has no GitHub key, so it reads public repos over HTTPS.
+[url "https://github.com/"]
+    insteadOf = git@github.com:
+{{- else }}
 
 # ---- Never use HTTPS for GitHub ----
 # Rewrites any https://github.com/... URL to SSH, including remotes created by
 # `git clone`, submodules, and tooling that hardcodes HTTPS. GitHub refuses
 # password auth, so an HTTPS remote can fetch but never push — this makes that
 # failure impossible to walk into. Requires an SSH key for github.com on the
-# machine; drop this block if one is ever without.
+# machine.
 [url "git@github.com:"]
     insteadOf = https://github.com/
     insteadOf = git://github.com/
+{{- end }}
 {{- if ne .chezmoi.os "linux" }}
 
 # Pushes go over HTTPS with gh's token instead. SSH auth goes through
