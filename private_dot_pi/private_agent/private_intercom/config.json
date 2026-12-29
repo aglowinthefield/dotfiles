@@ -1,5 +1,5 @@
 {
   "crossMachine": {
-    "remoteCommand": "~/.pi/agent/npm/node_modules/.bin/pi-intercom"
+    "remoteCommand": "node $HOME/.pi/agent/npm/node_modules/pi-intercom/cli.mjs"
   }
 }
