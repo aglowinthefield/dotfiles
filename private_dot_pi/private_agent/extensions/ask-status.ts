@@ -22,6 +22,8 @@
 // Desk, several, a failed send or no answer in 5 seconds, the tab reads blocked as above. It reads
 // working during the send, because pi waits for this handler before it settles. Desk's own asks, a
 // subagent's, and those of a tab Desk opened with PI_ASK_HERE=1 (see /desk) always read blocked.
+// - Each message wakes Desk for a paid turn, so the system prompt tells a session whose asks go to Desk
+//   not to send the same ask first. A session that does it anyway costs a turn but loses nothing:
 // - A reply this run already sent to the same Desk word for word isn't sent again. A reworded one is
 //   sent with a note, because telling it from a status message by its text alone would lose asks.
 // - If Desk closes while it holds an ask, the tab stays done. The next /desk finds the ask: its
@@ -59,6 +61,8 @@ const DESK_LINE = "Desk has this question. Answer it there.";
 const INTERCOM_CLI = join(homedir(), ".pi/agent/npm/node_modules/pi-intercom/cli.mjs");
 // `/skill:x` or `/model` (but not a reply that starts with a file path), and text typed by `hc`.
 const NOT_A_REPLY = /^\s*(?:\/[^\s/]+(?:\s|$)|<hc[\s>])/;
+
+const ONE_MESSAGE = `If your final reply will ask Tom something with a [[Needs you]] or [[Decision]] pill, don't message the session named Desk about the same news first. When the run ends, that whole reply goes to Desk automatically if exactly one Desk is live here. If it can't be delivered, this tab shows Tom that it is waiting for him. So put everything Desk needs in the reply. Message Desk yourself only when the reply will have no such pill, or when Desk must know something well before the run ends.`;
 
 const plain = (text: string) =>
   text
@@ -182,13 +186,26 @@ export default function (pi: ExtensionAPI) {
     return sent ? desks[0].id : undefined;
   };
 
-  const handToDesk = async (text: string, ctx: ExtensionContext): Promise<string | undefined> => {
-    if (!intercom || isDesk(pi.getSessionName())) return undefined;
-    if (process.env.PI_ASK_HERE === "1") return undefined;
+  const asksGoToDesk = (ctx: ExtensionContext) =>
+    ctx.mode === "tui" &&
+    intercom !== undefined &&
+    !isDesk(pi.getSessionName()) &&
+    process.env.PI_ASK_HERE !== "1" &&
     // Hidden subagents set the first, visible ones in a Herdr tab the second.
-    if (process.env.PI_SUBAGENT_CHILD === "1" || process.env.PI_SUBAGENTS_HERDR_BRIDGE === "1") return undefined;
+    process.env.PI_SUBAGENT_CHILD !== "1" &&
+    process.env.PI_SUBAGENTS_HERDR_BRIDGE !== "1" &&
     // The next Desk couldn't find the ask without a session file.
-    if (!ctx.sessionManager.getSessionFile()) return undefined;
+    Boolean(ctx.sessionManager.getSessionFile());
+
+  // Doesn't look for a live Desk: a prompt that changed as Desk came and went would re-bill the cache.
+  pi.on("before_agent_start", (event, ctx) => {
+    const sections = (event.systemPromptOptions.sections ??= {});
+    if (asksGoToDesk(ctx)) sections.asks_to_desk = ONE_MESSAGE;
+    else delete sections.asks_to_desk;
+  });
+
+  const handToDesk = async (text: string, ctx: ExtensionContext): Promise<string | undefined> => {
+    if (!asksGoToDesk(ctx)) return undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<undefined>((resolve) => {
       timer = setTimeout(() => resolve(undefined), DESK_TIMEOUT_MS);

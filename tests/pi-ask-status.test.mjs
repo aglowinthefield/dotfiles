@@ -2,8 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import askStatus, { askIn } from "../private_dot_pi/private_agent/extensions/ask-status.ts";
 
-// A tab Desk opened has this set, and running the tests there must not change them.
+// A tab Desk opened has the first set and a subagent's tab the second. Running the tests there must not change them.
 delete process.env.PI_ASK_HERE;
+delete process.env.PI_SUBAGENTS_HERDR_BRIDGE;
 
 // `desk` stands in for pi-intercom: the live sessions it lists and how it answers a send. Without it,
 // pi-intercom isn't installed.
@@ -292,6 +293,42 @@ test("a reply already sent to this Desk in the same run is not sent again", asyn
   assert.deepEqual(await settle(same, { noWake: true }), [true], "sent without waking Desk");
   assert.deepEqual(await settle(same, { desk: { ...DESK, startedAt: Date.now() + 60_000 } }), [true], "Desk was restarted since");
   assert.deepEqual(await settle(same, { timestamp: Date.now() - 60_000 }), [false], "sent in an earlier run");
+});
+
+test("a second message that holds something new always reaches Desk whole", async () => {
+  const h = harness("tui", { desk: { result: SENT } });
+  const news = "Release 12 is live. WAITING ON TOM: text the bot twice.";
+  const reply = "Release 12 is live. [[Live]]\n\n**Check:** open Following.\n\n[[Needs you]] text the bot twice.";
+  h.start();
+  h.messageDesk(news);
+  h.end(reply);
+  await h.settle();
+  assert.equal(h.sends.length, 1);
+  assert.ok(h.sends[0].message.endsWith(reply));
+});
+
+test("only a session whose asks go to Desk is told not to message Desk first", (t) => {
+  const told = (mode, options) => {
+    const event = { systemPromptOptions: { sections: { asks_to_desk: "from an earlier run" } } };
+    harness(mode, options).fire("before_agent_start", event);
+    const { sections } = event.systemPromptOptions;
+    if ("asks_to_desk" in sections) assert.match(sections.asks_to_desk, /don't message the session named Desk/);
+    return "asks_to_desk" in sections;
+  };
+  const desk = { result: SENT };
+  assert.equal(told("tui", { desk }), true);
+  assert.equal(told("tui", { desk: { ...desk, sessions: [] } }), true, "the prompt stays the same while Desk is away");
+  assert.equal(told("tui", { desk, name: "Desk" }), false);
+  assert.equal(told("tui", { desk, file: null }), false);
+  assert.equal(told("tui"), false, "no pi-intercom");
+  assert.equal(told("rpc", { desk }), false);
+  assert.equal(told("print", { desk }), false);
+  for (const marker of ["PI_SUBAGENT_CHILD", "PI_SUBAGENTS_HERDR_BRIDGE", "PI_ASK_HERE"]) {
+    process.env[marker] = "1";
+    t.after(() => delete process.env[marker]);
+    assert.equal(told("tui", { desk }), false, marker);
+    delete process.env[marker];
+  }
 });
 
 test("pill detail and a bare pill line still read as an ask", () => {
