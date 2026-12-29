@@ -86,7 +86,9 @@
   autocrlf = true
   whitespace = cr-at-eol
   # Use Windows-native SSH so Git can reach 1Password's named-pipe agent.
-  sshCommand = "\"{{ .chezmoi.homeDir }}/scoop/apps/openssh/current/ssh.exe\""
+  # Name the version folder, not `current`: that is a junction, and Windows
+  # refuses to follow it in sessions that come in over sshd.
+  sshCommand = "\"$(ls -d ~/scoop/apps/openssh/[0-9]*/ssh.exe | sort -V | tail -n 1)\""
   {{- end }}
 
 {{ if eq .chezmoi.os "windows" -}}

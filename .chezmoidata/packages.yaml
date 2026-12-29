@@ -117,7 +117,6 @@ packages:
     - 'openssh'
     - 'perl'
     - 'python'
-    - 'ripgrep'
     - 'ruby'
     - 'rustup'
     - 'sed'
@@ -214,6 +213,9 @@ packages:
     winget:
     - 'AgileBits.1Password'
     - 'AgileBits.1Password.CLI'
+    # Not from scoop: its shims go through a junction, which Windows refuses to
+    # follow in sshd sessions, and agents need rg there.
+    - 'BurntSushi.ripgrep.MSVC'
     - 'Microsoft.PowerShell'
     - 'Microsoft.WindowsTerminal'
     - 'Tailscale.Tailscale'
