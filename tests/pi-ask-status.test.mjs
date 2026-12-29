@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import askStatus, { askIn } from "../private_dot_pi/private_agent/extensions/ask-status.ts";
 
+// A tab Desk opened has this set, and running the tests there must not change them.
+delete process.env.PI_ASK_HERE;
+
 // `desk` stands in for pi-intercom: the live sessions it lists and how it answers a send. Without it,
 // pi-intercom isn't installed.
 function harness(mode = "tui", { desk, name = "my session", file = "/s.jsonl" } = {}) {
@@ -11,7 +14,9 @@ function harness(mode = "tui", { desk, name = "my session", file = "/s.jsonl" } 
   const statuses = [];
   const entries = [];
   const sends = [];
+  const execs = [];
   let widget;
+  let line;
   class Terminal {
     setProgramStatus(status) { statuses.push(status); }
   }
@@ -35,6 +40,10 @@ function harness(mode = "tui", { desk, name = "my session", file = "/s.jsonl" } 
     on: (event, handler) => handlers.set(event, handler),
     events: bus,
     getSessionName: () => name,
+    exec: async (command, args) => {
+      execs.push([command, ...args]);
+      throw new Error("a failed notice must not surface");
+    },
   };
   askStatus(pi);
   const ctx = {
@@ -52,7 +61,13 @@ function harness(mode = "tui", { desk, name = "my session", file = "/s.jsonl" } 
         shown.push(entry);
         return new Promise(() => {});
       },
-      setWidget(_key, factory) {
+      theme: { fg: (_color, text) => text },
+      setWidget(key, factory, options) {
+        if (key === "ask-at-desk") {
+          assert.equal(options?.placement ?? "aboveEditor", "aboveEditor");
+          line = factory?.join("\n");
+          return;
+        }
         widget = factory({ terminal }, {});
         assert.deepEqual(widget.render(80), []);
       },
@@ -67,7 +82,8 @@ function harness(mode = "tui", { desk, name = "my session", file = "/s.jsonl" } 
   const start = () => handlers.get("agent_start")({}, ctx);
   handlers.get("session_start")({}, ctx);
   const fire = (event, data = {}) => handlers.get(event)(data, ctx);
-  return { shown, end, settle, start, emit, statuses, sends, terminal, messageDesk, fire, reset: () => widget.dispose() };
+  const type = (text, source = "interactive") => fire("input", { text, source });
+  return { execs, type, line: () => line, shown, end, settle, start, emit, statuses, sends, terminal, messageDesk, fire, reset: () => widget.dispose() };
 }
 
 const DESK = { id: "desk-id", name: "Desk", startedAt: 0 };
@@ -151,8 +167,62 @@ test("no Desk, two Desks, a failed send or no session file report blocked", asyn
     await h.settle();
     assert.equal(h.sends.length, sends, why);
     assert.equal(h.shown.length, 1, why);
+    assert.equal(h.line(), undefined, why);
+    h.type("yes");
+    assert.deepEqual(h.execs, [], why);
     assert.equal(h.shown[0].options.blocked.message, "Decision: keep both columns? I'd keep them.");
   }
+});
+
+test("a line above the editor says Desk has the question until the next run or session", async () => {
+  for (const next of ["agent_start", "session_start"]) {
+    const h = harness("tui", { desk: { result: SENT } });
+    h.start();
+    h.end(ASK);
+    const settled = h.settle();
+    assert.equal(h.line(), undefined, "not before the send succeeded");
+    await settled;
+    assert.equal(h.line(), "Desk has this question. Answer it there.");
+    h.fire(next);
+    assert.equal(h.line(), undefined, next);
+  }
+});
+
+test("a /reload during a successful send leaves no line behind", async () => {
+  const h = harness("tui", { desk: { result: SENT } });
+  h.end(ASK);
+  const settled = h.settle();
+  h.reset();
+  await settled;
+  assert.equal(h.line(), undefined);
+});
+
+test("a reply typed while Desk holds the ask goes through and is passed to that Desk without waking it", async () => {
+  const h = harness("tui", { desk: { result: SENT } });
+  h.type("before the ask");
+  h.end(ASK);
+  await h.settle();
+  h.type("from another session", "extension");
+  h.type("from a script", "rpc");
+  h.type("/skill:walk these");
+  h.type("/model");
+  h.type('<hc from="t1 other">carry on</hc>');
+  assert.deepEqual(h.execs, []);
+  assert.equal(h.type("keep both"), undefined, "neither handled nor changed");
+  h.type("/home/me/shot.png shows it");
+  h.type(`${"long ".repeat(500)}but not the last one`);
+  h.start();
+  h.type("after the run started");
+  assert.equal(h.execs.length, 3);
+  assert.match(h.execs[2].at(-1), /\[cut: read the rest in the session's file\]$/);
+  const [[node, cli, ...args], path] = h.execs;
+  assert.equal(node, process.execPath);
+  assert.match(cli, /pi-intercom\/cli\.mjs$/);
+  assert.deepEqual(args, [
+    "send", "--to", "desk-id", "--no-wake", "--text",
+    'Tom replied in the tab of session "my session" (id-1), sent automatically. His words:\n\nkeep both',
+  ]);
+  assert.match(path.at(-1), /shot\.png shows it$/);
 });
 
 test("a /reload during the send leaves no blocked overlay behind", async () => {

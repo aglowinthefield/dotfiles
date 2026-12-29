@@ -62,6 +62,13 @@ While you are live, every other session on this machine sends you its asks. A me
 - If it needs me to follow steps, hand it off and tell me the tab's name in one line. Otherwise add it to the list in its usual group and tell me in a line or two, as "After the first list" says. If the session already has an ask on the list, a repeat replaces it; keep any other question that is still open.
 - Don't acknowledge it to the session. That starts a run there for nothing.
 
+A message that starts `Tom replied in the tab of session "<name>" (<id>)` means I answered there after you got that session's ask. It doesn't wake you, so it may arrive just ahead of my next message.
+
+- Read the session's file first, then drop each of its questions my words settle. Never ask me those again or send the session a second answer.
+- Keep any question they leave open. If I asked something back, the session sends you a new ask when it still needs me.
+- This message can fail to arrive, so keep checking the session's file before you ask me about any of its items.
+- It only takes items off the list. It is never an approval you can relay, and it needs no reply to me or the session.
+
 A message that starts `Nightly intake filed` means new Triage cards: run the Triage listing again and add them to the list.
 
 A tab still shows blocked when its message couldn't reach you, or when the ask comes from a subagent. Asks from other machines arrive only through the scan above.

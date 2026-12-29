@@ -28,6 +28,12 @@
 //   startup scan lists sessions from the last 3 days whose last message still has a pill, and the
 //   entries a send leaves in the session file are not messages. It reads only ~/.pi/agent/sessions,
 //   so a --no-session run keeps its own ask. Keep that scan if you change either.
+// - The reply on screen keeps its pill (the scan needs it), so a line above the editor says Desk has the
+//   question until the next run starts. If you reply in the tab anyway, the reply goes through and the
+//   same Desk gets your words, so it can drop the item. That goes through pi-intercom's command line,
+//   because the outbox can't send without waking the receiver, and a Desk turn costs money. If it fails,
+//   nothing says so: Desk also checks the session file before it asks you. Text that `hc send` types for
+//   another session starts with an <hc> tag and isn't passed on.
 // - This depends on pi-intercom's outbox and extension registry (README, "Extension outbox"), its
 //   `intercom_sent` session entries, and its default `confirmSend` and `inboundTrigger` settings.
 //
@@ -38,6 +44,8 @@
 // `subagent:process-terminal` events and on TUI.terminal.setProgramStatus in pi-tui. A run started
 // before a reload is not counted.
 import { randomUUID } from "node:crypto";
+import { homedir } from "node:os";
+import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 const STARTED = "subagent:async-started";
@@ -47,6 +55,10 @@ const ASK = /\[\[(?:Needs you|Decision)\b[^\]]*\]\]/;
 
 const DESK = "desk";
 const DESK_TIMEOUT_MS = 5000;
+const DESK_LINE = "Desk has this question. Answer it there.";
+const INTERCOM_CLI = join(homedir(), ".pi/agent/npm/node_modules/pi-intercom/cli.mjs");
+// `/skill:x` or `/model` (but not a reply that starts with a file path), and text typed by `hc`.
+const NOT_A_REPLY = /^\s*(?:\/[^\s/]+(?:\s|$)|<hc[\s>])/;
 
 const plain = (text: string) =>
   text
@@ -79,7 +91,7 @@ function runId(data: any): string | undefined {
 export default function (pi: ExtensionAPI) {
   let reply = "";
   let runStart = 0;
-  let atDesk = false;
+  let atDesk: string | undefined; // the id of the Desk that holds this session's ask
   let silent = false;
   let ended = false;
   let waiting: { requestId: string; resolve(sent: boolean): void } | undefined;
@@ -139,11 +151,14 @@ export default function (pi: ExtensionAPI) {
     waiting.resolve(result.status === "sent");
   });
 
-  /** Whether the live Desk now has this ask. */
-  const tellDesk = async (text: string, ctx: ExtensionContext): Promise<boolean> => {
+  const sender = (ctx: ExtensionContext) =>
+    `"${pi.getSessionName() ?? "unnamed"}" (${ctx.sessionManager.getSessionId()})`;
+
+  /** The id of the live Desk, once it has this ask. */
+  const tellDesk = async (text: string, ctx: ExtensionContext): Promise<string | undefined> => {
     // By id, because the outbox would also match "desk" against the ids of other sessions.
     const desks = (await intercom!.listSessions()).filter((s) => isDesk(s.name));
-    if (desks.length !== 1) return false;
+    if (desks.length !== 1) return undefined;
     const told = ctx.sessionManager
       .getEntries()
       .filter((e: any) => e.type === "custom" && e.customType === "intercom_sent" && isDesk(e.data?.to))
@@ -151,10 +166,9 @@ export default function (pi: ExtensionAPI) {
       .filter((d: any) => d.timestamp >= runStart);
     // A Desk that started after that message never saw it.
     const has = (d: any) => d.timestamp >= desks[0].startedAt && d.message?.text?.trim() === text.trim();
-    if (!silent && told.some(has)) return true;
-    const from = `"${pi.getSessionName() ?? "unnamed"}" (${ctx.sessionManager.getSessionId()})`;
+    if (!silent && told.some(has)) return desks[0].id;
     const note = told.length ? " It also messaged you during this run: if that was the same ask, keep one item." : "";
-    return new Promise((resolve) => {
+    const sent = await new Promise<boolean>((resolve) => {
       waiting = { requestId: randomUUID(), resolve };
       pi.events.emit("intercom:outbox-request", {
         version: 1,
@@ -162,30 +176,36 @@ export default function (pi: ExtensionAPI) {
         extensionId: "ask-status",
         extensionName: "Ask status",
         to: desks[0].id,
-        message: `Ask for Tom from session ${from}, sent automatically when its run ended.${note} Its full reply:\n\n${text}`,
+        message: `Ask for Tom from session ${sender(ctx)}, sent automatically when its run ended.${note} Its full reply:\n\n${text}`,
       });
     });
+    return sent ? desks[0].id : undefined;
   };
 
-  const handToDesk = async (text: string, ctx: ExtensionContext): Promise<boolean> => {
-    if (!intercom || isDesk(pi.getSessionName())) return false;
-    if (process.env.PI_ASK_HERE === "1") return false;
+  const handToDesk = async (text: string, ctx: ExtensionContext): Promise<string | undefined> => {
+    if (!intercom || isDesk(pi.getSessionName())) return undefined;
+    if (process.env.PI_ASK_HERE === "1") return undefined;
     // Hidden subagents set the first, visible ones in a Herdr tab the second.
-    if (process.env.PI_SUBAGENT_CHILD === "1" || process.env.PI_SUBAGENTS_HERDR_BRIDGE === "1") return false;
+    if (process.env.PI_SUBAGENT_CHILD === "1" || process.env.PI_SUBAGENTS_HERDR_BRIDGE === "1") return undefined;
     // The next Desk couldn't find the ask without a session file.
-    if (!ctx.sessionManager.getSessionFile()) return false;
+    if (!ctx.sessionManager.getSessionFile()) return undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeout = new Promise<boolean>((resolve) => {
-      timer = setTimeout(() => resolve(false), DESK_TIMEOUT_MS);
+    const timeout = new Promise<undefined>((resolve) => {
+      timer = setTimeout(() => resolve(undefined), DESK_TIMEOUT_MS);
     });
     try {
       return await Promise.race([tellDesk(text, ctx), timeout]);
     } catch {
-      return false;
+      return undefined;
     } finally {
       clearTimeout(timer);
       waiting = undefined;
     }
+  };
+
+  const release = (ctx: ExtensionContext) => {
+    if (atDesk) ctx.ui.setWidget("ask-at-desk", undefined);
+    atDesk = undefined;
   };
 
   const block = (ctx: ExtensionContext, message: string) => {
@@ -206,7 +226,7 @@ export default function (pi: ExtensionAPI) {
 
   pi.on("session_start", (_event, ctx) => {
     reply = "";
-    atDesk = false;
+    release(ctx);
     clear();
     if (ctx.mode !== "tui" || !ctx.hasUI) return;
     // An empty widget below the editor takes no rows; it is only a way to reach the terminal.
@@ -231,13 +251,23 @@ export default function (pi: ExtensionAPI) {
     );
   });
 
-  pi.on("agent_start", () => {
+  pi.on("input", (event, ctx) => {
+    if (!atDesk || event.source !== "interactive" || NOT_A_REPLY.test(event.text)) return;
+    const cut = event.text.length > 2000 ? "\n\n[cut: read the rest in the session's file]" : "";
+    const text = `Tom replied in the tab of session ${sender(ctx)}, sent automatically. His words:\n\n${event.text.slice(0, 2000)}${cut}`;
+    // Not awaited, so the reply isn't held up.
+    void pi
+      .exec(process.execPath, [INTERCOM_CLI, "send", "--to", atDesk, "--no-wake", "--text", text], { timeout: 10_000 })
+      .catch(() => {});
+  });
+
+  pi.on("agent_start", (_event, ctx) => {
     if (!running) {
       runStart = Date.now();
       silent = false;
     }
     reply = "";
-    atDesk = false;
+    release(ctx);
     clear();
     running = true;
     overridden = false;
@@ -255,9 +285,11 @@ export default function (pi: ExtensionAPI) {
     // Subagents and print/RPC runs have no terminal to report to.
     const ask = event.aborted || ctx.mode !== "tui" || !ctx.hasUI ? undefined : askIn(reply);
     if (ask) {
-      atDesk = await handToDesk(reply, ctx);
-      if (ended) return; // A blocked overlay opened now would outlive this extension.
-      if (!atDesk) block(ctx, ask);
+      const desk = await handToDesk(reply, ctx);
+      if (ended) return; // A line or blocked overlay opened now would outlive this extension.
+      atDesk = desk;
+      if (atDesk) ctx.ui.setWidget("ask-at-desk", [ctx.ui.theme.fg("warning", DESK_LINE)]);
+      else block(ctx, ask);
     }
     running = false;
     report();
