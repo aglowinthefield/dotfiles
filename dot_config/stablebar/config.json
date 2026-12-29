@@ -1,5 +1,5 @@
 {
-  "$schema": "https://raw.githubusercontent.com/Seb-GRAF/StableBar/v0.22.0/stablebar.schema.json",
+  "$schema": "https://raw.githubusercontent.com/Seb-GRAF/StableBar/v0.25.0/stablebar.schema.json",
   "includes": [
     "widgets/weather.json",
     "widgets/pomodoro.json",
@@ -150,7 +150,6 @@
         "claude": "Week",
         "claudeAccounts": "~/.claude-legacy",
         "codex": "Session and week",
-        "googleAiUltra": "Month",
         "layout": "Stacked",
         "meters": "Hide",
         "percentages": "Show",
@@ -158,7 +157,7 @@
         "resetTimes": "Hide",
         "updates": "Every 5 minutes"
       },
-      "version": "1.7.0"
+      "version": "1.8.0"
     }
   ],
   "widgetOrder": [
