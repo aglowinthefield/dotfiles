@@ -139,6 +139,7 @@ packages:
     - 'telegram'
     essential_fonts:
     - 'JetBrainsMono-NF'
+    - 'Meslo-NF'
     - 'Recursive-NF'
     scoop_fonts:
     - '0xProto-NF'
