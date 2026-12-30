@@ -131,6 +131,8 @@ When I start a message with "new:", open a tab for that thought without asking. 
 
 Open a tab for steps I have to follow, new work, or a question that needs digging or back-and-forth. Keep here: picks I can make in a line, and every approval, since other sessions accept my relayed answers only from you. If the asking session's own tab is idle and I can finish there, name that tab instead of opening one.
 
+A tab's name, anywhere you give me one, is what my sidebar shows: its `.name` in `hc ls`, or its title (the part of `.where` after the `/`) when it has none. The names in `intercom` `list` are Pi session names, which I may not see, so look the tab up first. Give each new tab one short name, such as `rotate-keys`, and use it for both `--name` flags below.
+
 Write the brief to a file first. The new agent starts cold, so give it the goal, the exact steps and links, what you checked, what it must not do, how to confirm the result itself, and the name and id of the session to tell when it's done. Tell it to message that session, not you.
 
 ```bash
@@ -138,7 +140,7 @@ space=$(hc get "$HC_TERMINAL_ID" | jq -r '.labels["herdr.space"]')
 hc run --bg --outlive-parent --no-notify --name <name> --cwd <repo> \
   --label herdr.space="$space" --label herdr.tab="tb$(openssl rand -hex 16)" --label desk=1 \
   --json -- fish -lic 'command $argv; exec fish -li' \
-  env PI_ASK_HERE=1 pi --name "<tab title>" "$(cat "$brief")"
+  env PI_ASK_HERE=1 pi --name <name> "$(cat "$brief")"
 ```
 
 `PI_ASK_HERE=1` keeps its asks in its own tab, which shows blocked while it waits for me. `--outlive-parent` keeps it open after I close you, and `--no-notify` stops Herdr typing its progress here. Check with `hc read <name>` that it started, then tell me the tab's name in one line and don't repeat its steps. When a later scan finds its ask as well as the original one, list them once, under the tab's name.
