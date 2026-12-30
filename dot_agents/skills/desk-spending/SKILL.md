@@ -1,11 +1,11 @@
 ---
 name: desk-spending
-description: How a session gets my approval to spend money through the session named Desk, and the checks to run before spending on it. Use when work needs a paid call, run or purchase that I haven't approved while a Desk is live, or when a message from Desk relays my approval to spend.
+description: How a session gets my approval to spend money through the session named Desk, and the checks to run before spending on it. Use when work needs a paid call, run or purchase that "Spending" in the global AGENTS.md doesn't already approve while a Desk is live, or when a message from Desk relays my approval to spend.
 ---
 
 # Spending approved through Desk
 
-I can approve a one-off cost in the `desk` session instead of in your tab.
+I can approve a one-off cost in the `desk` session instead of in your tab. Skip this skill for a cost that "Spending" in the global AGENTS.md already approves.
 
 **Ask me in your own tab** for a subscription, a recurring charge or a new paid account, and whenever Desk is on another machine. A relay never covers those.
 

@@ -23,6 +23,11 @@ Every agent harness on my machines reads this file through a symlink, so one edi
 - Ask before releasing or publishing, unless the repo's AGENTS.md or a skill for it grants standing approval.
 - If main has moved, rebase onto it and rerun checks before landing. If a fast-forward or push fails, rebase and retry; if it fails again, stop and tell me. Never merge around it or force-push main.
 
+## Spending
+- You may spend on a one-off cost without asking when its cap, reruns included, is under $5. State the item, the expected cost and the cap before you spend, and the amount spent afterwards.
+- Don't split one job into parts to stay under $5.
+- Ask me first for anything at $5 or more, and for any subscription, recurring charge or new paid account. This doesn't loosen any other approval, such as those for deploys, deletions or releases.
+
 ## Less code
 - Prefer the change that leaves less code to maintain: reuse an existing seam, delete dead or superseded paths, and justify every new file, abstraction, or option. "Less" means fewer concepts to maintain, not line-count golf.
 - For real work, use a vetted, maintained package rather than writing it yourself. A ten-line helper doesn't earn a dependency.
