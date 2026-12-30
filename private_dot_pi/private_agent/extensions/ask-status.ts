@@ -343,9 +343,7 @@ export default function (pi: ExtensionAPI) {
   });
 
   pi.on("agent_start", (_event, ctx) => {
-    if (!running) {
-      if (reportsToDesk(ctx)) record(ctx, "resumed", "");
-    }
+    if (!running && reportsToDesk(ctx)) record(ctx, "resumed", "");
     reply = "";
     release(ctx);
     clear();
