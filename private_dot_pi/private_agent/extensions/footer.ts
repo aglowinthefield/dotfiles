@@ -2,7 +2,7 @@
 // the model only when it isn't your default. /session has the token counts and cost left out here.
 import { readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { type ContextUsage, type ExtensionAPI, SettingsManager } from "@earendil-works/pi-coding-agent";
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
@@ -17,7 +17,7 @@ export function placeName(cwd: string): string {
     try {
       if (statSync(git).isDirectory()) return basename(dir);
       const target = readFileSync(git, "utf8").match(/^gitdir: (.+)$/m)?.[1];
-      const main = target && resolve(dir, target).match(/^(.+)\/\.git\/worktrees\/[^/]+$/)?.[1];
+      const main = target && resolve(dir, target).match(/^(.+)[\\/]\.git[\\/]worktrees[\\/][^\\/]+$/)?.[1];
       return basename(main || dir);
     } catch {
       // No readable .git here; look in the parent.
@@ -25,7 +25,7 @@ export function placeName(cwd: string): string {
     if (dir === dirname(dir)) break;
   }
   const home = homedir();
-  return cwd === home || cwd.startsWith(`${home}/`) ? `~${cwd.slice(home.length)}` : cwd;
+  return cwd === home || cwd.startsWith(home + sep) ? `~${cwd.slice(home.length)}` : cwd;
 }
 
 export default function (pi: ExtensionAPI) {

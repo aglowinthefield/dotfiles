@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import test from "node:test";
 import { pathToFileURL } from "node:url";
 
@@ -71,6 +71,10 @@ test("another branch, another model and a filling context are named", () => {
 
 test("a subfolder and a linked worktree show the repo's name", () => {
   for (const cwd of [join(repo, "src"), worktree]) assert.equal(words(footer({ cwd, session: "" }).render()[0])[0], "garden");
+});
+
+test("outside a repo the path is shown from home", () => {
+  assert.equal(words(footer({ cwd: join(homedir(), "no-such-folder"), session: "" }).render()[0])[0], `~${sep}no-such-folder`);
 });
 
 test("no width overflows, and the percentage is the last thing to go", () => {
