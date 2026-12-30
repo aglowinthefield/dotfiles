@@ -9,18 +9,19 @@ import { fileURLToPath } from "node:url";
 const sched = fileURLToPath(new URL("../dot_local/bin/executable_sched", import.meta.url));
 
 /** A home with fake gates, ledgers and a fake systemctl. Unlisted units are loaded, enabled and idle. */
-function run(t, { units = {}, ledgers = {}, files = {}, intake = "exit 0", retro = "echo '1 runs finished, the last on 2026-12-01. On.'", systemctl } = {}) {
+function run(t, { units = {}, ledgers = {}, files = {}, intake = "exit 0", audit = "exit 0", retro = "echo '1 runs finished, the last on 2026-12-01. On.'", systemctl } = {}) {
   const home = mkdtempSync(join(tmpdir(), "sched-loops-"));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const put = (path, text) => { mkdirSync(dirname(join(home, path)), { recursive: true }); writeFileSync(join(home, path), text); chmodSync(join(home, path), 0o755); };
   put(".agents/skills/silk-remix-intake-local/scripts/intake.mjs", `#!/bin/bash\n${intake}\n`);
+  put(".agents/skills/silk-remix-audit-local/scripts/audit.mjs", `#!/bin/bash\n${audit}\n`);
   put(".agents/skills/session-retro/scripts/retro-loop", `#!/bin/bash\n${retro}\n`);
   for (const [name, lines] of Object.entries(ledgers)) put(`.local/state/${name}/ledger.jsonl`, lines.map((l) => (typeof l === "string" ? l : JSON.stringify(l)) + "\n").join(""));
   for (const [path, text] of Object.entries(files)) put(path, text);
   const shown = (unit) => Object.entries({
     LoadState: "loaded", ActiveState: unit.endsWith(".timer") ? "active" : "inactive", UnitFileState: "static", Result: "success", Job: "", ...units[unit],
   }).map(([k, v]) => `${k}=${v}`).join("\n");
-  for (const unit of ["silk-intake.timer", "silk-intake.service", "silk-intake-sentry.service", "retro-loop.timer", "retro-loop.service"]) put(`units/${unit}`, shown(unit));
+  for (const unit of ["silk-intake.timer", "silk-intake.service", "silk-intake-sentry.service", "retro-loop.timer", "retro-loop.service", "silk-audit.timer", "silk-audit.service"]) put(`units/${unit}`, shown(unit));
   put("bin/systemctl", `#!/bin/bash\n${systemctl ?? `cat "${home}/units/\${@: -1}"`}\n`);
   const r = spawnSync("bash", [sched, "--loops"], { env: { ...process.env, HOME: home, PATH: `${home}/bin:${process.env.PATH}` }, encoding: "utf8" });
   return { ...r, loops: r.status === 0 ? Object.fromEntries(JSON.parse(r.stdout).loops.map((l) => [l.name + (l.half && `/${l.half}`), l])) : null };
@@ -35,7 +36,7 @@ test("each loop reports its timer, its own last finished run and its open answer
     },
     retro: "printf '1 runs finished, the last on 2026-12-01. On.\\na-fix  open  A title\\n    Seen in 3\\nb-fix  landed  Says  open  too\\n'",
   });
-  assert.deepEqual(Object.keys(loops), ["silk-intake/GitHub", "silk-intake/Sentry", "retro-loop"]);
+  assert.deepEqual(Object.keys(loops), ["silk-intake/GitHub", "silk-intake/Sentry", "retro-loop", "silk-audit"]);
   assert.equal(loops["silk-intake/GitHub"].finished, "2026-12-02T03:10:00Z");
   assert.equal(loops["silk-intake/GitHub"].last, "2026-12-02T03:00:00Z");
   assert.equal(loops["silk-intake/Sentry"].finished, "2026-12-02T03:30:00Z");
@@ -73,6 +74,7 @@ test("a run in progress has its start, and the half behind it is queued until it
 test("a gate's off rule reads as off, and a broken gate, ledger or unit as an error", (t) => {
   const off = run(t, { intake: `[ "$2" != --sentry ]`, retro: "printf '4 runs finished. OFF: nothing was accepted\\na  open  A\\n'" }).loops;
   assert.deepEqual([off["silk-intake/GitHub"].off, off["silk-intake/Sentry"].off, off["retro-loop"].off, off["retro-loop"].open], [false, true, true, 1]);
+  assert.equal(run(t, { audit: "exit 1" }).loops["silk-audit"].off, true);
   const broken = run(t, {
     intake: "echo 'SyntaxError: bad' >&2; exit 1", ledgers: { "retro-loop": ["{torn"] }, units: { "silk-intake-sentry.service": { LoadState: "not-found" } },
   }).loops;

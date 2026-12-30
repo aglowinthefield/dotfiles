@@ -100,6 +100,7 @@ local_jobs() {
 # A loop's gate, asked read-only: prints how many answers it waits for outside Topiary
 # (nothing means 0). Exits 0 when the loop is on, 1 when its off rule stopped it.
 intake() { "$HOME/.agents/skills/silk-remix-intake-local/scripts/intake.mjs" on "$@"; }
+audit() { "$HOME/.agents/skills/silk-remix-audit-local/scripts/audit.mjs" on; }
 retro() {
   local out
   out=$("$HOME/.agents/skills/session-retro/scripts/retro-loop" status) || return 2
@@ -127,6 +128,7 @@ loops() {
     loop silk-intake '' GitHub intake || exit
     loop silk-intake sentry Sentry intake --sentry || exit
     loop retro-loop '' '' retro || exit
+    loop silk-audit '' '' audit || exit
   ) || { echo "can't read this machine's timers" >&2; return 1; }
   jq -s '{loops: .}' <<<"$rows"
 }
@@ -182,6 +184,8 @@ loop_files() {
   case $1 in
     silk-intake) instructions=$skills/silk-remix-intake-local/SKILL.md gate=$skills/silk-remix-intake-local/scripts/intake.mjs
       ask=intake halves=(GitHub Sentry) flags=('' --sentry) restarts=true ;;
+    silk-audit) instructions=$skills/silk-remix-audit-local/SKILL.md gate=$skills/silk-remix-audit-local/scripts/audit.mjs
+      ask=audit halves=(silk-audit) flags=('') restarts=true ;;
     # `npx skills` installs this one, so an edit has to land in its repo or the next update undoes it.
     # Its off rule ends it for good.
     retro-loop) instructions=$skills/session-retro/references/weekly.md gate=$skills/session-retro/scripts/retro-loop
