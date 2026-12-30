@@ -52,6 +52,10 @@
        bash tool gets this, so pi itself keeps running on pi-node. Windows has
        no node-shims. */ -}}
 {{- if ne .chezmoi.os "windows" }}{{ $s = setValueAtPath "shellCommandPrefix" "export PATH=\"$HOME/.local/share/node-shims:${FNM_DIR:-$HOME/.local/share/fnm}/aliases/default/bin:$PATH\"" $s }}{{ end -}}
+{{- /* Compline when the terminal is dark. pi's system theme builds its colours
+       from the terminal's palette, and herdr-core reports Ghostty's default one
+       whatever theme Herdr shows. Seeded, so a theme picked in /settings stays. */ -}}
+{{- if not (hasKey $s "theme") }}{{ $s = setValueAtPath "theme" "system/compline" $s }}{{ end -}}
 {{- /* No install ping to pi.dev. */ -}}
 {{- $s = setValueAtPath "enableInstallTelemetry" false $s -}}
 {{- /* Seeded, not enforced: hide the startup splash and the per-session
