@@ -11,11 +11,8 @@ import { stripVTControlCharacters } from "node:util";
 import { type ExtensionAPI, type MessageRenderOptions, type Theme } from "@earendil-works/pi-coding-agent";
 import { type Component, truncateToWidth, type TuiMouseEvent, visibleWidth, wrapTextWithAnsi } from "@earendil-works/pi-tui";
 
-// Written by ask-status.ts around what it passes to Desk. Tom's replies go through pi-intercom's command,
-// so its default name is the sender and the model, and the same words from a session stay as written.
+// Written by ask-status.ts above the ask it sends to Desk.
 const ASK_WRAPPER = /^Ask for Tom from session [^\n]*, sent automatically when its run ended\.[^\n]*\n+/;
-const TOM_WRAPPER = /^Tom replied in the tab of session [^\n]*, sent automatically\. His words:\n+/;
-const TOM_SENDER = "pi-intercom-cli";
 // Desk's own way to pass on Tom's words. From anyone else the line stays as written.
 const DESK_RELAY = /^From Tom, via desk:\s*/i;
 const GREETING = /^(?:hi|hello|hey)(?: (?:all|desk|there|tom))?(?:[,.!:]+\s*|$)/i;
@@ -55,11 +52,10 @@ const plain = (line: string) =>
     .trim();
 
 /** The first line that says something. */
-function gist(text: string, sender: string, model?: string): string {
+function gist(text: string, sender: string): string {
   let body = text.trimStart().slice(0, MAX_TEXT).replace(ASK_WRAPPER, "");
-  const wrapper = sender === TOM_SENDER && model === TOM_SENDER ? TOM_WRAPPER : sender.toLowerCase() === "desk" ? DESK_RELAY : undefined;
-  const fromTom = wrapper?.test(body);
-  if (wrapper) body = body.replace(wrapper, "");
+  const fromTom = sender.toLowerCase() === "desk" && DESK_RELAY.test(body);
+  if (fromTom) body = body.replace(DESK_RELAY, "");
   const intro = `From ${sender}:`;
   if (body.toLowerCase().startsWith(intro.toLowerCase())) body = body.slice(intro.length);
   let code = false;
@@ -79,7 +75,7 @@ function gist(text: string, sender: string, model?: string): string {
 type Message = Parameters<Parameters<ExtensionAPI["registerMessageRenderer"]>[1]>[0];
 type Open = { all: boolean; here: boolean };
 type Details = {
-  from?: { name?: string; id?: string; model?: string };
+  from?: { name?: string; id?: string };
   message?: {
     content?: { text?: string };
     crossMachine?: { origin: { name: string; machine: string } };
@@ -169,7 +165,7 @@ export default function (pi: ExtensionAPI) {
     const name = origin ? `${origin.name}@${origin.machine}` : details?.from?.name || details?.from?.id?.slice(0, 8) || "Another session";
     const sender = clean(name).replace(/\s+/g, " ").trim();
     // The name as sent decides who speaks for Tom, not the cleaned one. No session here has the @ of another machine.
-    const said = gist(origin ? text.replace(RELAY_LINE, "") : text, name, details?.from?.model);
+    const said = gist(origin ? text.replace(RELAY_LINE, "") : text, name);
     return new MessageRow(message, sender, origin ? " · unverified" : "", said, open, options, theme);
   });
 }

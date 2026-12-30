@@ -17,27 +17,30 @@
 //   the terminal confirms support.
 // Side effect: while an ask is open, `hc send` refuses to type into the session without --force.
 //
-// Desk: when exactly one other live session on this machine is named "desk" (the /desk prompt), it
-// gets the whole reply as a message that wakes it, and this tab reads done ("Asked at Desk"). With no
-// Desk, several, a failed send or no answer in 5 seconds, the tab reads blocked as above. It reads
-// working during the send, because pi waits for this handler before it settles. Desk's own asks, a
-// subagent's, and those of a tab Desk opened with PI_ASK_HERE=1 (see /desk) always read blocked.
+// Desk: every tab adds its asks, and whatever you type in it, to one table in ~/.local/state/desk/desk.db
+// (Node's own SQLite, readable only by you). Before each run of the session named "desk" (the /desk
+// prompt), and after each of its turns, it is given the rows it hasn't had, so it knows what is asked and
+// what you answered even if a message to it was lost or it started later.
+// - Rows are only ever added: `ask` when a run ends with one, `typed` for your words, `resumed` when a
+//   session with an open ask runs again. An ask is open while no later `ask` or `resumed` row follows it.
+//   A new Desk gets the open asks of the last 3 days. Desk decides which question your words settle.
+// - A row is never an approval. Deploys and spending are checked against the session files.
+// - Not recorded: slash commands, text `hc send` types (it starts with an <hc> tag), subagents, Desk
+//   itself, and the prompt pi was started with. Pi reports that prompt as typed, but in a tab Desk opened
+//   it is Desk's brief, not your words.
+// - If a row can't be written, the tab says so, and an ask stays in the tab.
+// - An ask also wakes Desk with a short message when exactly one is live on this machine, and the tab
+//   reads done ("Asked at Desk"). With no Desk, several, a failed send or no answer in 5 seconds, the tab
+//   reads blocked as above. It reads working during the send, because pi waits for this handler before it
+//   settles. A tab Desk opened with PI_ASK_HERE=1 (see /desk) wakes Desk too but always reads blocked,
+//   because its question stays there.
 // - Each message wakes Desk for a paid turn, so the system prompt tells a session whose asks go to Desk
-//   not to send the same ask first. A session that does it anyway costs a turn but loses nothing:
-// - A reply this run already sent to the same Desk word for word isn't sent again. A reworded one is
-//   sent with a note, because telling it from a status message by its text alone would lose asks.
-// - If Desk closes while it holds an ask, the tab stays done. The next /desk finds the ask: its
-//   startup scan lists sessions from the last 3 days whose last message still has a pill, and the
-//   entries a send leaves in the session file are not messages. It reads only ~/.pi/agent/sessions,
-//   so a --no-session run keeps its own ask. Keep that scan if you change either.
-// - The reply on screen keeps its pill (the scan needs it), so a line above the editor says Desk has the
-//   question until the next run starts. If you reply in the tab anyway, the reply goes through and the
-//   same Desk gets your words, so it can drop the item. That goes through pi-intercom's command line,
-//   because the outbox can't send without waking the receiver, and a Desk turn costs money. If it fails,
-//   nothing says so: Desk also checks the session file before it asks you. Text that `hc send` types for
-//   another session starts with an <hc> tag and isn't passed on.
+//   not to send the same ask first.
+// - The /desk startup scan still finds asks from tabs that run older code and from other machines. It
+//   looks for a pill in a session's last message, so the reply on screen keeps its pill, and a line above
+//   the editor says Desk has the question until the next run starts.
 // - This depends on pi-intercom's outbox and extension registry (README, "Extension outbox"), its
-//   `intercom_sent` session entries, and its default `confirmSend` and `inboundTrigger` settings.
+//   default `confirmSend` and `inboundTrigger` settings.
 //
 // Background subagents: while an async pi-subagents run is going and pi itself is idle, pi is
 // reported as working ("2 subagents running") instead of done, so the tab doesn't look finished.
@@ -46,8 +49,9 @@
 // `subagent:process-terminal` events and on TUI.terminal.setProgramStatus in pi-tui. A run started
 // before a reload is not counted.
 import { randomUUID } from "node:crypto";
+import { closeSync, mkdirSync, openSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 const STARTED = "subagent:async-started";
@@ -58,7 +62,8 @@ const ASK = /\[\[(?:Needs you|Decision)\b[^\]]*\]\]/;
 const DESK = "desk";
 const DESK_TIMEOUT_MS = 5000;
 const DESK_LINE = "Desk has this question. Answer it there.";
-const INTERCOM_CLI = join(homedir(), ".pi/agent/npm/node_modules/pi-intercom/cli.mjs");
+const DESK_ROWS = "desk-rows";
+const MAX_TYPED = 2000;
 // `/skill:x` or `/model` (but not a reply that starts with a file path), and text typed by `hc`.
 const NOT_A_REPLY = /^\s*(?:\/[^\s/]+(?:\s|$)|<hc[\s>])/;
 
@@ -92,11 +97,38 @@ function runId(data: any): string | undefined {
   return typeof id === "string" && id ? id : undefined;
 }
 
+type Row = { id: number; at: string; session: string; name: string; kind: "ask" | "typed" | "resumed"; text: string };
+
+/** Runs one statement on Desk's table and returns its rows. */
+function deskTable(sql: string, ...values: (string | number)[]): Row[] {
+  const file = join(homedir(), ".local/state/desk/desk.db");
+  mkdirSync(dirname(file), { recursive: true });
+  closeSync(openSync(file, "a", 0o600)); // SQLite would create it readable by everyone.
+  // Not imported: on a Node without it, asks must still read as blocked.
+  const { DatabaseSync } = process.getBuiltinModule("node:sqlite");
+  const db = new DatabaseSync(file, { timeout: 1000 });
+  try {
+    db.exec(`CREATE TABLE IF NOT EXISTS rows (id INTEGER PRIMARY KEY, at TEXT DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ')),
+      session TEXT NOT NULL, name TEXT NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL) STRICT`);
+    return db.prepare(sql).all(...values) as Row[];
+  } finally {
+    db.close();
+  }
+}
+
+const OPEN = `kind = 'ask' AND NOT EXISTS (SELECT 1 FROM rows later
+  WHERE later.session = rows.session AND later.id > rows.id AND later.kind <> 'typed')`;
+
+const forDesk = ({ at, session, name, kind, text }: Row) => {
+  if (kind === "resumed") return `[${at}] "${name}" (${session}) went back to work, so its last ask is answered or out of date.`;
+  if (kind === "ask") return `[${at}] "${name}" (${session}) asks Tom:\n${text}`;
+  const cut = text.length > MAX_TYPED ? "\n[cut: read the rest in the session's file]" : "";
+  return `[${at}] Tom typed in "${name}" (${session}):\n${text.slice(0, MAX_TYPED)}${cut}`;
+};
+
 export default function (pi: ExtensionAPI) {
   let reply = "";
-  let runStart = 0;
   let atDesk: string | undefined; // the id of the Desk that holds this session's ask
-  let silent = false;
   let ended = false;
   let waiting: { requestId: string; resolve(sent: boolean): void } | undefined;
   let intercom: { listSessions(): Promise<any[]> } | undefined;
@@ -155,23 +187,48 @@ export default function (pi: ExtensionAPI) {
     waiting.resolve(result.status === "sent");
   });
 
-  const sender = (ctx: ExtensionContext) =>
-    `"${pi.getSessionName() ?? "unnamed"}" (${ctx.sessionManager.getSessionId()})`;
+  /** Adds a row to Desk's table. False if it couldn't, which the tab then shows. */
+  const record = (ctx: ExtensionContext, kind: Row["kind"], text: string): boolean => {
+    // A run with no ask before it has nothing to settle.
+    const when = kind === "resumed" ? `WHERE EXISTS (SELECT 1 FROM rows WHERE session = ?1 AND ${OPEN})` : "";
+    try {
+      deskTable(
+        `INSERT INTO rows (session, name, kind, text) SELECT ?1, ?2, ?3, ?4 ${when}`,
+        ctx.sessionManager.getSessionId(), pi.getSessionName() ?? "unnamed", kind, text,
+      );
+    } catch (error: any) {
+      ctx.ui.notify(`Desk's table couldn't be written, so Desk doesn't know about this: ${error?.message ?? error}`, "error");
+      return false;
+    }
+    return true;
+  };
 
-  /** The id of the live Desk, once it has this ask. */
-  const tellDesk = async (text: string, ctx: ExtensionContext): Promise<string | undefined> => {
-    // By id, because the outbox would also match "desk" against the ids of other sessions.
+  /** The rows this Desk hasn't had, as a hidden message for it. */
+  const news = (ctx: ExtensionContext) => {
+    if (ctx.mode !== "tui" || !isDesk(pi.getSessionName())) return undefined;
+    const message = (content: string, seen?: number) => ({ customType: DESK_ROWS, content, display: false, details: { seen } });
+    const had = ctx.sessionManager.getEntries().findLast((e: any) => e.type === "custom_message" && e.customType === DESK_ROWS) as any;
+    const seen: number | undefined = had?.details.seen;
+    try {
+      const [{ id: newest }] = deskTable("SELECT coalesce(max(id), 0) AS id FROM rows");
+      if (seen === newest) return undefined;
+      const rows =
+        seen === undefined
+          ? deskTable(`SELECT * FROM rows WHERE ${OPEN} AND id <= ? AND at > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-3 days') ORDER BY id`, newest)
+          : deskTable("SELECT * FROM rows WHERE id > ? AND id <= ? ORDER BY id", seen, newest);
+      // A new Desk with nothing open still gets a message, because that is where its place is kept.
+      return message(`From the other tabs, recorded automatically:\n\n${rows.map(forDesk).join("\n\n") || "No open asks."}`, newest);
+    } catch (error: any) {
+      const problem = `Desk's table couldn't be read: ${error?.message ?? error}`;
+      ctx.ui.notify(problem, "error");
+      return message(`${problem}. Read the other sessions' files before you say what is waiting or answered.`, seen);
+    }
+  };
+
+  /** Wakes the one live Desk, which then gets the ask from its table. Returns its id. */
+  const wakeDesk = async (ask: string, ctx: ExtensionContext): Promise<string | undefined> => {
     const desks = (await intercom!.listSessions()).filter((s) => isDesk(s.name));
     if (desks.length !== 1) return undefined;
-    const told = ctx.sessionManager
-      .getEntries()
-      .filter((e: any) => e.type === "custom" && e.customType === "intercom_sent" && isDesk(e.data?.to))
-      .map((e: any) => e.data)
-      .filter((d: any) => d.timestamp >= runStart);
-    // A Desk that started after that message never saw it.
-    const has = (d: any) => d.timestamp >= desks[0].startedAt && d.message?.text?.trim() === text.trim();
-    if (!silent && told.some(has)) return desks[0].id;
-    const note = told.length ? " It also messaged you during this run: if that was the same ask, keep one item." : "";
     const sent = await new Promise<boolean>((resolve) => {
       waiting = { requestId: randomUUID(), resolve };
       pi.events.emit("intercom:outbox-request", {
@@ -179,18 +236,18 @@ export default function (pi: ExtensionAPI) {
         requestId: waiting.requestId,
         extensionId: "ask-status",
         extensionName: "Ask status",
+        // By id, because the outbox would also match "desk" against the ids of other sessions.
         to: desks[0].id,
-        message: `Ask for Tom from session ${sender(ctx)}, sent automatically when its run ended.${note} Its full reply:\n\n${text}`,
+        message: `Ask for Tom from session "${pi.getSessionName() ?? "unnamed"}" (${ctx.sessionManager.getSessionId()}), sent automatically when its run ended. The full reply is in your automatic update.\n\n${ask}`,
       });
     });
     return sent ? desks[0].id : undefined;
   };
 
-  const asksGoToDesk = (ctx: ExtensionContext) =>
+  const reportsToDesk = (ctx: ExtensionContext) =>
     ctx.mode === "tui" &&
     intercom !== undefined &&
     !isDesk(pi.getSessionName()) &&
-    process.env.PI_ASK_HERE !== "1" &&
     // Hidden subagents set the first, visible ones in a Herdr tab the second.
     process.env.PI_SUBAGENT_CHILD !== "1" &&
     process.env.PI_SUBAGENTS_HERDR_BRIDGE !== "1" &&
@@ -200,18 +257,29 @@ export default function (pi: ExtensionAPI) {
   // Doesn't look for a live Desk: a prompt that changed as Desk came and went would re-bill the cache.
   pi.on("before_agent_start", (event, ctx) => {
     const sections = (event.systemPromptOptions.sections ??= {});
-    if (asksGoToDesk(ctx)) sections.asks_to_desk = ONE_MESSAGE;
+    if (reportsToDesk(ctx)) sections.asks_to_desk = ONE_MESSAGE;
     else delete sections.asks_to_desk;
+    const message = news(ctx);
+    return message && { message };
   });
 
-  const handToDesk = async (text: string, ctx: ExtensionContext): Promise<string | undefined> => {
-    if (!asksGoToDesk(ctx)) return undefined;
+  // Without `continue`: if Desk is done, the rows wait in its session for the next run.
+  pi.on("turn_end", (event, ctx) => {
+    const message = event.outcome === "completed" ? news(ctx) : undefined;
+    return message && { entries: [...event.entries, { type: "custom_message", ...message }] };
+  });
+
+  const handToDesk = async (ask: string, ctx: ExtensionContext): Promise<string | undefined> => {
+    if (!reportsToDesk(ctx)) return undefined;
+    const here = process.env.PI_ASK_HERE === "1";
+    if (!record(ctx, "ask", here ? `(Asked in its own tab, where the question stays open.)\n${reply}` : reply)) return undefined;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<undefined>((resolve) => {
       timer = setTimeout(() => resolve(undefined), DESK_TIMEOUT_MS);
     });
     try {
-      return await Promise.race([tellDesk(text, ctx), timeout]);
+      const desk = await Promise.race([wakeDesk(ask, ctx), timeout]);
+      return here ? undefined : desk;
     } catch {
       return undefined;
     } finally {
@@ -269,29 +337,20 @@ export default function (pi: ExtensionAPI) {
   });
 
   pi.on("input", (event, ctx) => {
-    if (!atDesk || event.source !== "interactive" || NOT_A_REPLY.test(event.text)) return;
-    const cut = event.text.length > 2000 ? "\n\n[cut: read the rest in the session's file]" : "";
-    const text = `Tom replied in the tab of session ${sender(ctx)}, sent automatically. His words:\n\n${event.text.slice(0, 2000)}${cut}`;
-    // Not awaited, so the reply isn't held up.
-    void pi
-      .exec(process.execPath, [INTERCOM_CLI, "send", "--to", atDesk, "--no-wake", "--text", text], { timeout: 10_000 })
-      .catch(() => {});
+    if (event.source !== "interactive" || NOT_A_REPLY.test(event.text) || !reportsToDesk(ctx)) return;
+    if (process.argv.includes(event.text)) return; // The prompt pi was started with.
+    record(ctx, "typed", event.text);
   });
 
   pi.on("agent_start", (_event, ctx) => {
     if (!running) {
-      runStart = Date.now();
-      silent = false;
+      if (reportsToDesk(ctx)) record(ctx, "resumed", "");
     }
     reply = "";
     release(ctx);
     clear();
     running = true;
     overridden = false;
-  });
-
-  pi.on("tool_call", (event) => {
-    if (event.toolName === "intercom" && (event.input as any).noWake) silent = true;
   });
 
   pi.on("agent_end", (event) => {
@@ -302,7 +361,7 @@ export default function (pi: ExtensionAPI) {
     // Subagents and print/RPC runs have no terminal to report to.
     const ask = event.aborted || ctx.mode !== "tui" || !ctx.hasUI ? undefined : askIn(reply);
     if (ask) {
-      const desk = await handToDesk(reply, ctx);
+      const desk = await handToDesk(ask, ctx);
       if (ended) return; // A line or blocked overlay opened now would outlive this extension.
       atDesk = desk;
       if (atDesk) ctx.ui.setWidget("ask-at-desk", [ctx.ui.theme.fg("warning", DESK_LINE)]);

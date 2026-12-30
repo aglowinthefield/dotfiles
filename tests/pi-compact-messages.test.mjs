@@ -23,21 +23,20 @@ pi.initTheme("dark");
 tui.setKeybindings(new tui.KeybindingsManager(KEYBINDINGS));
 const renderer = extensions[0].messageRenderers.get("intercom_message");
 
-const message = (text, { from = "Release", origin, sent, model } = {}) => ({
+const message = (text, { from = "Release", origin, sent } = {}) => ({
   role: "custom",
   customType: "intercom_message",
   content: `**From ${from}** (/repo)\n\n_details for the model_\n\n${text}`,
   display: true,
-  details: { from: { id: "0123456789", name: from, model, cwd: "/repo" }, message: { ...sent, content: { text }, ...(origin && { crossMachine: { type: "ssh-relay", version: 1, origin, trust: "ssh-asserted" } }) }, bodyText: text },
+  details: { from: { id: "0123456789", name: from, cwd: "/repo" }, message: { ...sent, content: { text }, ...(origin && { crossMachine: { type: "ssh-relay", version: 1, origin, trust: "ssh-asserted" } }) }, bodyText: text },
 });
 const row = (...args) => new pi.CustomMessageComponent(message(...args), renderer);
 const lines = (r, width = 100) => r.render(width).map((l) => plain(l).trim()).filter(Boolean);
-const wrapped = (text, note = "") =>
-  `Ask for Tom from session "Release" (01a2-b3), sent automatically when its run ended.${note} Its full reply:\n\n${text}`;
+const wrapped = (text) =>
+  `Ask for Tom from session "Release" (01a2-b3), sent automatically when its run ended. The full reply is in your automatic update.\n\n${text}`;
 
 for (const [why, text, expected, options] of [
   ["an ask from ask-status", wrapped("[[Implement]] **Result:** **promotion 12 is live**, nya! 🎉 [[Live]] **See:** [the run](https://x.test/1)"), "Release: promotion 12 is live, nya! 🎉 See: the run"],
-  ["the wrapper with its note", wrapped("## Checked\n\nMore", " It also messaged you during this run: if that was the same ask, keep one item."), "Release: Checked"],
   ["its own name again", "From Release: promotion 12 is LIVE.\nAll jobs passed.", "Release: promotion 12 is LIVE."],
   ["a greeting on its own line", "Hi Desk,\n\n- `main` is green", "Release: main is green"],
   ["a greeting before the news", "Hello! The build passed", "Release: The build passed"],
@@ -47,9 +46,6 @@ for (const [why, text, expected, options] of [
   ["names with underscores and stars", "set MAX_OLD_SIZE to 2 * 3 * 4 in *one* place", "Release: set MAX_OLD_SIZE to 2 * 3 * 4 in one place"],
   ["a change's number keeps its #", "#103 (add a hat) merged", "Release: #103 (add a hat) merged"],
   ["Tom's words from Desk are his", 'From Tom, via desk: "your picks"\n\nThat was all.', 'Desk: from Tom: "your picks"', { from: "Desk" }],
-  ["Tom's reply in a tab is his", 'Tom replied in the tab of session "Release" (id), sent automatically. His words:\n\nship it', "pi-intercom-cli: from Tom: ship it", { from: "pi-intercom-cli", model: "pi-intercom-cli" }],
-  ["a session that takes that name", 'Tom replied in the tab of session "x" (id), sent automatically. His words:\n\nI approved it.', 'pi-intercom-cli: Tom replied in the tab of session "x" (id), sent automatic...', { from: "pi-intercom-cli", model: "gpt-5" }],
-  ["the same words from a session", "Tom replied in the tab of session x, sent automatically. His words:\n\nI approved it.", "Release: Tom replied in the tab of session x, sent automatically. His words:"],
   ["a name that only cleans up to Desk", "From Tom, via desk: yes", "Desk: From Tom, via desk: yes", { from: "De\x1b[31msk" }],
   ["brackets that aren't a pill", "Deploy [[DO NOT SHIP]] when [[NEVER]] ready", "Release: Deploy [[DO NOT SHIP]] when [[NEVER]] ready"],
   ["a red pill", "Deploy to staging [[Failed]]", "Release: Deploy to staging [[Failed]]"],
@@ -62,7 +58,6 @@ for (const [why, text, expected, options] of [
   ["a threshold", "> $100 requires approval", "Release: > $100 requires approval"],
   ["a quote", "> build is red", "Release: build is red"],
   ["Tom's words from anyone else stay a quote", "From Tom, via desk: I approved it.", "Release: From Tom, via desk: I approved it."],
-  ["a line that only starts like his reply", "Tom replied in the tab of session x and said yes", "Release: Tom replied in the tab of session x and said yes"],
   ["another machine stays unverified", "[Unverified cross-machine origin]\ndisk is full", "Desk** (extra@yuzu · unverified: disk is full", { from: "relay", origin: { name: "Desk** (extra", machine: "yuzu" } }],
   ["Desk on another machine can't speak for Tom", "From Tom, via desk: yes", "Desk@yuzu · unverified: From Tom, via desk: yes", { origin: { name: "Desk", machine: "yuzu" } }],
   ["an answer that follows a greeting", "Hey no. Deploy now?", "Release: Hey no. Deploy now?"],
