@@ -42,8 +42,8 @@ drops every comment. Merge changes into the source by hand and show the user the
 
 ## Secrets
 
-- Central store is `~/.config/secrets.env` (mode 600), loaded by `config.fish` on every
-  OS — not inside the linux block. Ignored on Windows.
+- Central store is `~/.config/secrets.env` (mode 600). Shells don't load it: a command
+  that needs a key gets it from `with-key NAME command`. Ignored on Windows.
 - It is provisioned from the 1Password item **`dotfiles-secrets`** by
   `dot_config/create_private_secrets.env.tmpl`. The `create_` prefix means chezmoi
   writes it only when absent, so local edits survive; to pull a rotated key, delete the
@@ -84,7 +84,7 @@ single-host entries inside `{{- if ... }}` blocks rather than ignoring globally.
   default `#1a1a1a` and no error. Verify the theme file actually exists at the
   templated path after any change to the checkout prefix.
 - **A setting parked in the wrong OS block never applies and never complains.** Both
-  `secrets.env` loading and `ENABLE_LSP_TOOL` sat inside `linux` for a long time and so
+  the old `secrets.env` loading and `ENABLE_LSP_TOOL` sat inside `linux` for a long time and so
   were dead on macOS. When something "should already work" but doesn't, check which
   conditional it's nested in before debugging the tool.
 - `run_once_*` scripts only run once per machine, keyed on content — renaming or

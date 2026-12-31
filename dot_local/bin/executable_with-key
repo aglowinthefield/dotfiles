@@ -1,0 +1,12 @@
+#!/bin/sh
+# Run one command with one key from ~/.config/secrets.env in its environment:
+#   with-key OPENAI_API_KEY pnpm eval
+# Shells don't load that file, so other programs never see the keys.
+set -eu
+[ $# -ge 2 ] || { echo "usage: with-key NAME command [args...]" >&2; exit 2; }
+name=$1; shift
+case $name in *[!A-Za-z0-9_]*|[0-9]*|'') echo "with-key: bad name" >&2; exit 2 ;; esac
+value=$(sed -n "s/^$name=//p" ~/.config/secrets.env | tail -n 1)
+[ -n "$value" ] || { echo "with-key: $name is not in ~/.config/secrets.env" >&2; exit 1; }
+export "$name=$value"
+exec "$@"

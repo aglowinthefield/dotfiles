@@ -68,9 +68,10 @@ bin
 .config/yasb
 .config/compline
 {{- end }}
-# secrets.env is loaded by config.fish, which is fish-only.
+# secrets.env and with-key, which reads it, are for macOS and Linux.
 # Ignoring it here also means Windows needs no 1Password CLI session.
 .config/secrets.env
+.local/bin/with-key
 # herdr ssh-status daemon talks to a unix socket
 bin/herdr-ssh-status.py
 # bat is not in the scoop/winget lists, so the config and its two token themes
