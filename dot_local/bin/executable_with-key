@@ -1,12 +1,15 @@
 #!/bin/sh
-# Run one command with one key from ~/.config/secrets.env in its environment:
+# Run one command with one key from Doppler (project sorcery) in its environment:
 #   with-key OPENAI_API_KEY pnpm eval
-# Shells don't load that file, so other programs never see the keys.
+# Shells don't load the keys, so other programs never see them. Doppler picks its
+# login by folder, and ~/.config/sorcery holds the personal one. If Doppler can't
+# be reached, it uses the encrypted copy saved by the last run that used this key.
+# The DOPPLER_* names are dropped so a command that calls doppler itself still gets
+# its own folder's project.
 set -eu
 [ $# -ge 2 ] || { echo "usage: with-key NAME command [args...]" >&2; exit 2; }
 name=$1; shift
 case $name in *[!A-Za-z0-9_]*|[0-9]*|'') echo "with-key: bad name" >&2; exit 2 ;; esac
-value=$(sed -n "s/^$name=//p" ~/.config/secrets.env | tail -n 1)
-[ -n "$value" ] || { echo "with-key: $name is not in ~/.config/secrets.env" >&2; exit 1; }
-export "$name=$value"
-exec "$@"
+exec doppler run --no-read-env --no-check-version --silent --scope "$HOME/.config/sorcery" \
+  -p sorcery -c sorcery --only-secrets "$name" -- \
+  env -u DOPPLER_PROJECT -u DOPPLER_CONFIG -u DOPPLER_ENVIRONMENT "$@"

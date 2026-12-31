@@ -42,24 +42,23 @@ drops every comment. Merge changes into the source by hand and show the user the
 
 ## Secrets
 
-- Central store is `~/.config/secrets.env` (mode 600). Shells don't load it: a command
-  that needs a key gets it from `with-key NAME command`. Ignored on Windows.
-- It is provisioned from the 1Password item **`dotfiles-secrets`** by
-  `dot_config/create_private_secrets.env.tmpl`. The `create_` prefix means chezmoi
-  writes it only when absent, so local edits survive; to pull a rotated key, delete the
-  file and apply again.
-- **That cuts both ways: a value added to the live file by hand and not to the
-  1Password item is lost on the next fresh machine or delete-to-rotate.** If you add a
-  key to `secrets.env`, add it to the 1Password item too (`op item edit`).
-- Never commit a secret. Some keys in that template are inventory only — tools with
-  their own YAML (beets, caesura) don't read env vars, and the real value still lives
-  in the tool's config.
+- Personal API keys live in Doppler: workplace somewhere.garden, project `sorcery`,
+  config `sorcery`. Shells don't load them: a command that needs one gets it from
+  `with-key NAME command`. A key that belongs to one service goes in that service's own
+  Doppler project (`mochi`, `parcels`, `impression`).
+- Doppler picks its login by folder. `~/.config/sorcery` has the personal login; `/` may
+  be the work one, so pass `--scope ~/.config/sorcery` to every personal call.
+- New machine: `mkdir -p ~/.config/sorcery`, then `doppler login --scope
+  ~/.config/sorcery`. On macOS the login sits in the keychain, so it can't be read over SSH.
+- Add or rotate a key once, from any machine, with the value on stdin:
+  `doppler secrets set NAME --scope ~/.config/sorcery -p sorcery -c sorcery`.
+- Never commit a secret.
 
 ## Claude Code config
 
 `~/.claude/settings.json` is written by tooling at runtime — herdr installs its own
 session hook — so it is managed as `create_private_settings.json`: chezmoi seeds a new
-machine and then never touches it again, the same bargain as `secrets.env`. To change
+machine and then never touches it again. To change
 the baseline, edit the source; the live file on an existing machine stays under the
 tools' ownership.
 
@@ -84,7 +83,7 @@ single-host entries inside `{{- if ... }}` blocks rather than ignoring globally.
   default `#1a1a1a` and no error. Verify the theme file actually exists at the
   templated path after any change to the checkout prefix.
 - **A setting parked in the wrong OS block never applies and never complains.** Both
-  the old `secrets.env` loading and `ENABLE_LSP_TOOL` sat inside `linux` for a long time and so
+  an old API key loader and `ENABLE_LSP_TOOL` sat inside `linux` for a long time and so
   were dead on macOS. When something "should already work" but doesn't, check which
   conditional it's nested in before debugging the tool.
 - `run_once_*` scripts only run once per machine, keyed on content — renaming or

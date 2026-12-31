@@ -3,6 +3,7 @@ packages:
     brews:
     - 'bat'
     - 'chezmoi'
+    - 'doppler'
     - 'fd'
     - 'ffmpeg'
     - 'fish'
