@@ -11,8 +11,8 @@
 {{- $servers := dict -}}
 {{- if eq .chezmoi.os "darwin" }}
 {{- /* Things is a macOS app, and icloud-calendar-mcp is installed by hand on the
-       laptops only; chezmoi does not ship it. The Things token is read from
-       ~/.claude.json at launch, so no secret lands here. */ -}}
+       laptops only; chezmoi does not ship it. Keys come from
+       Doppler through with-key at launch, so no secret lands here. */ -}}
 {{- $_ := set $servers "icloud-calendar" (dict
       "command" (joinPath .chezmoi.homeDir ".local/bin/icloud-calendar-mcp")
       "description" "The user's iCloud calendars: list calendars, and read, create, update and delete events.") }}
@@ -20,12 +20,11 @@
       "description" "The user's Things 3 to-dos on this Mac: read and search lists, to-dos, projects, areas and tags, and add or update them."
       "command" "uvx"
       "args" (list "things-mcp")
-      "env" (dict "THINGS_AUTH_TOKEN" "!python3 -c 'import json,os; print(json.load(open(os.path.expanduser(\"~/.claude.json\")))[\"mcpServers\"][\"things\"][\"env\"][\"THINGS_AUTH_TOKEN\"])'")) }}
-{{- /* The Impression Neon key lives in the macOS keychain, which the Linux machines don't have. */ -}}
+      "env" (dict "THINGS_AUTH_TOKEN" "!~/.local/bin/with-key THINGS_AUTH_TOKEN printenv THINGS_AUTH_TOKEN")) }}
 {{- $_ := set $servers "Neon-impression" (dict
       "url" "https://mcp.neon.tech/mcp"
       "description" "Impression's Neon Postgres projects, branches and databases. Write mode: never invoke a tool with `destructiveHint: true` unless the user's own message asks for that action and names its target; otherwise ask first."
-      "headers" (dict "Authorization" "!echo Bearer $(security find-generic-password -s neon-impression-api-key -w)")) }}
+      "headers" (dict "Authorization" "!echo Bearer $(~/.local/bin/with-key NEON_IMPRESSION_API_KEY printenv NEON_IMPRESSION_API_KEY)")) }}
 {{- end }}
 {{- $private := joinPath .chezmoi.homeDir ".pi/agent/mcp.private.json" }}
 {{- if stat $private }}
