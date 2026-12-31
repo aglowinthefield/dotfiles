@@ -49,7 +49,7 @@ fish_add_path ~/.cargo/bin
 # Shells don't load ~/.config/secrets.env; `with-key NAME command` gives one command
 # one key. A long-running parent (herdr, pi-web) started before December 31, 2026 may
 # still pass the old copies down, so drop them.
-set -e OPENAI_API_KEY GOOGLE_API_KEY RED_API_KEY LASTFM_KEY SUBSONIC_PASS PROTON_SMTP_TOKEN YNAB_API_TOKEN
+set -e OPENAI_API_KEY GOOGLE_API_KEY RED_API_KEY LASTFM_KEY SUBSONIC_PASS YNAB_API_TOKEN
 
 # Claude Code uses its saved login instead of a token inherited from a parent.
 set -e CLAUDE_CODE_OAUTH_TOKEN
