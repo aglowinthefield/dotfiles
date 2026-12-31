@@ -1,0 +1,126 @@
+#!/usr/bin/env -S node --disable-warning=ExperimentalWarning
+// desk: the questions waiting for Tom, kept from one Desk to the next. Only the session named Desk
+// (the /desk prompt) runs this, because every command but `list` puts the open ones in its sidebar.
+//
+//   desk list                    what is open, answered or paused, what was closed in the last 3 days,
+//                                and the next free number. Changes nothing.
+//   desk add <<'ITEMS'           add items, or change open ones, one per line (pick is optional):
+//   4a|now|decision|session 01a2ca70|Keep both formats? (by Jan 4)|yes, for one release
+//   ITEMS
+//   desk answer 4a 4b <<'WORDS'  Tom's exact words, which take the items off his sidebar
+//   desk pause 7 2027-01-13 <<'WORDS'   the same, until a date or, without one, until he says
+//   desk relayed 4a 4b           his words were passed on. Closes an answered item; a paused one stays.
+//   desk close 5                 settled some other way
+//   desk reopen 7                ask it again under its number, without the old answer
+//
+// The table is `items` in ~/.local/state/desk/desk.db, beside the `rows` that ask-status.ts keeps.
+// - Words are history. They never approve a deploy, spending, a deletion or a release: those are
+//   checked against what Tom typed in the session files.
+// - It holds no PR, card or tab status. GitHub, Topiary and hc have that.
+// - A number belongs to one source until 3 days after its last item closed, so a late "4 yes" can't
+//   land on something else. Only `reopen` brings an item back, as a new row, so a second Desk with an
+//   older list can't undo an answer or a pause.
+// - items.json is what Herdr's sidebar reads (mods/topiary/desk.js in herdr.garden). It shows
+//   nothing if a line has the wrong form or two share a number.
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
+
+const ITEM = /^([1-9]\d*[a-z]?)\|(now|next|whenever)\|(decision|do)\|([^|]*[^|\s][^|]*)\|([^|]*[^|\s][^|]*)(?:\|([^|]*))?$/;
+const HELD = "(status <> 'closed' OR changed > strftime('%Y-%m-%dT%H:%M:%SZ', 'now', '-3 days'))";
+const NOW = "strftime('%Y-%m-%dT%H:%M:%SZ')";
+
+const fail = (why) => { throw new Error(why); };
+
+process.umask(0o077); // Only Tom can read it.
+const dir = join(homedir(), ".local/state/desk");
+mkdirSync(dir, { recursive: true });
+const db = new DatabaseSync(join(dir, "desk.db"), { timeout: 5000 });
+const all = (sql, ...values) => db.prepare(sql).all(...values);
+
+const held = () => all(`SELECT * FROM items WHERE ${HELD} ORDER BY id`);
+const free = () => {
+  const taken = new Set(held().map((i) => parseInt(i.number, 10)));
+  let n = 1;
+  while (taken.has(n)) n++;
+  return n;
+};
+
+function add(line) {
+  const [, number, priority, kind, source, title, pick = ""] = line.match(ITEM)
+    ?? fail(`not number|now, next or whenever|decision or do|source|title|pick: ${line}`);
+  const same = held().filter((i) => parseInt(i.number, 10) === parseInt(number, 10));
+  const other = same.find((i) => i.source !== source);
+  if (other) fail(`${number} belongs to ${other.source} (${other.title}). The next free number is ${free()}`);
+  const last = same.findLast((i) => i.number === number);
+  if (last && last.status !== "open") fail(`${number} is ${last.status}. To ask it again, run: desk reopen ${number}`);
+  if (last) all(`UPDATE items SET priority = ?, kind = ?, title = ?, pick = ?, changed = ${NOW} WHERE id = ?`, priority, kind, title, pick, last.id);
+  else all("INSERT INTO items (number, priority, kind, source, title, pick) VALUES (?, ?, ?, ?, ?, ?)", number, priority, kind, source, title, pick);
+}
+
+/** Changes the newest row of each number, if it has one of these statuses. */
+function change(numbers, statuses, set, ...values) {
+  if (!numbers.length) fail("which number?");
+  for (const number of numbers) {
+    const item = held().findLast((i) => i.number === number);
+    if (!statuses.includes(item?.status)) fail(`${number} is ${item?.status ?? "not in the table"}, not ${statuses.join(" or ")}`);
+    all(`UPDATE items SET ${set}, changed = ${NOW} WHERE id = ?`, ...values, item.id);
+  }
+}
+
+const [name, ...args] = process.argv.slice(2);
+// Read before the database is locked, or a slow pipe would keep other tabs from recording their asks.
+const input = ["add", "answer", "pause"].includes(name) ? readFileSync(0, "utf8").trim() : "";
+const words = () => input || fail("give Tom's exact words on stdin");
+const commands = {
+  list() {
+    const lines = held().map(({ id, ...item }) => JSON.stringify(item, (_key, value) => value ?? undefined));
+    return [...lines, `Next free number: ${free()}`].join("\n");
+  },
+  add: () => input.split("\n").filter(Boolean).forEach(add),
+  answer: (...numbers) => change(numbers, ["open"], "status = 'answered', words = ?", words()),
+  pause(...args) {
+    const until = args.at(-1)?.includes("-") ? args.pop() : null;
+    if (until && new Date(Date.parse(until) || 0).toISOString().slice(0, 10) !== until) fail(`not a date like 2027-01-13: ${until}`);
+    change(args, ["open"], "status = 'paused', until = ?, words = ?", until, words());
+  },
+  relayed: (...numbers) => change(numbers, ["answered", "paused"], `relayed = ${NOW}, status = iif(status = 'answered', 'closed', status)`),
+  close: (...numbers) => change(numbers, ["open", "paused", "answered"], "status = 'closed'"),
+  reopen(...numbers) {
+    change(numbers, ["paused", "answered", "closed"], "status = 'closed'");
+    for (const number of new Set(numbers)) {
+      all(`INSERT INTO items (number, priority, kind, source, title, pick)
+        SELECT number, priority, kind, source, title, pick FROM items WHERE number = ? ORDER BY id DESC LIMIT 1`, number);
+    }
+  },
+};
+
+let saved = false;
+try {
+  const command = Object.hasOwn(commands, name ?? "") ? commands[name] : fail("use list, add, answer, pause, relayed, close or reopen");
+  db.exec("BEGIN IMMEDIATE");
+  db.exec(`CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY, number TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open',
+    priority TEXT NOT NULL, kind TEXT NOT NULL, source TEXT NOT NULL, title TEXT NOT NULL, pick TEXT NOT NULL,
+    words TEXT, relayed TEXT, until TEXT, changed TEXT NOT NULL DEFAULT (${NOW})) STRICT`);
+  let report = command(...args); // Printed once the database is unlocked: a terminal can be slow.
+  db.exec("COMMIT");
+  saved = true;
+  if (name !== "list") {
+    // Locked again, so of two Desks the later one writes the newer list.
+    db.exec("BEGIN IMMEDIATE");
+    const [{ written }] = all(`SELECT ${NOW} AS written`);
+    const items = all("SELECT number AS id, priority, kind, title FROM items WHERE status = 'open' ORDER BY id");
+    writeFileSync(join(dir, "items.new"), JSON.stringify({ terminal: process.env.HC_TERMINAL_ID ?? "", written, items }, null, 2));
+    renameSync(join(dir, "items.new"), join(dir, "items.json"));
+    report = `${items.length} open: ${items.map((i) => i.id).join(", ")}`;
+    db.exec("COMMIT");
+  }
+  console.log(report);
+} catch (error) {
+  // Closing without COMMIT undoes every change, so a bad line in a batch adds none of it.
+  console.error(`desk: ${saved ? "saved, but the sidebar is out of date" : "nothing changed"}: ${error.message}`);
+  process.exitCode = 1;
+} finally {
+  db.close();
+}

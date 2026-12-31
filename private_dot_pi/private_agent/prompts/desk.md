@@ -10,7 +10,7 @@ One Desk lasts one sitting, because a long session costs more on every turn. Whe
 
 ## 1. Collect
 
-First run `mkdir -p ~/.local/state/desk && rm -f ~/.local/state/desk/items.json`, so my sidebar can't show the last Desk's list as yours. Then run these together:
+First run `rm -f ~/.local/state/desk/items.json; desk list`. That clears my sidebar and prints what's saved. Then run these together:
 
 - `intercom` `list`: the live sessions on this machine. Skip subagents and yourself.
 - On yuzu, `topiary running`: cards waiting on me, from the one server every machine shares. Read each with `topiary show <id> --json`; the report is `runs[0].report`.
@@ -79,9 +79,11 @@ A tab still shows blocked when you opened it, when its message couldn't reach yo
 
 Topiary cards that say "Accept findings" changed no files. Follow "No-change cards" in `~/.agents/skills/topiary/SKILL.md`. Drop an ask that has since been settled, such as a PR that merged or a promotion that already ran, after checking it.
 
+`closed` lines in `desk list` are history. Check the others the same way, and `desk close` the settled ones, before the first `desk add`. If my answer to one wasn't passed on, check whether its session has it, then finish step 4 without asking me again. Ask again for an approval that is still needed.
+
 ## 3. Show one list
 
-Number items across all sources from 1, even items an earlier Desk listed under other numbers. A number is only the item's name and says nothing about priority. If I answer with a number that isn't on your list, ask which item I mean. I haven't read the sessions these come from, so each time you mention an item, give enough context to answer it without opening its session.
+An item keeps its number from `desk list`, and a new one gets the next free number. Numbers say nothing about priority. If I answer with a number that isn't on your list, ask which item I mean. I haven't read the sessions these come from, so each time you mention an item, give enough context to answer it without opening its session.
 
 Show the items in three groups, leaving out an empty one. Inside a group, order by number, then letter: 2a, 2b, 7, 13.
 
@@ -97,7 +99,7 @@ Each item is one of these kinds. Say which, and mark every approval clearly:
 
 After the groups, list these without a priority:
 
-- **On hold**: Triage cards waiting for a date or a named blocker, one line each with what they wait for. Check whether it has cleared; once it has, the card is a decision. "Your picks" never covers a card on hold.
+- **On hold**: what I paused, and Triage cards waiting for a date or a named blocker, one line each with what they wait for. Check whether it has cleared; once it has, ask me. "Your picks" never covers one on hold.
 - **Handled**: what you cleared in step 2, one line each.
 
 Name the machine on any item from another machine. Mark an item whose tab is closed. Leave out sessions that are still working. End by saying I can reply "your picks", "your picks except 2b", or "walk these".
@@ -143,23 +145,30 @@ Show the full list once, then again only when I say "list". Messages from tabs a
 - Say only what changed. Don't add how many items still wait: the sidebar shows them. If a message changed nothing for me, one line is enough. A new or changed question uses the layout above.
 - Keep a question I asked you at the top until it's settled, including while your answer waits for my pick. A tab's message never pushes it down.
 - Repeat an older item only when it became urgent or something new depends on it, and say what changed.
-- Keep each item's number until it's settled, even when it moves to another group, and give new items new numbers, so a short answer from me can't land on the wrong one. When I say "your picks", it covers only the items your last message showed with a pick.
+- When I say "your picks", it covers only the items your last message showed with a pick.
 
-### The list in my sidebar
+### The saved list
 
-Herdr's right sidebar shows my open items from one file on this machine. Write the whole file with the first list, and again before you reply whenever a decision, hands-on check or approval is added, settled, reworded, moved to another priority group, or moved to or from hold. With nothing open, write it with no lines between the markers. If the write fails, tell me the sidebar is out of date.
+`desk` keeps my items for the next Desk and shows the open ones in my sidebar. Run `desk add` with the first list, even with no lines, and update it before you reply when an item changes. If it fails, say so.
 
 ```bash
-cd ~/.local/state/desk && jq -Rn --arg terminal "$HC_TERMINAL_ID" '{$terminal, written: (now | todate),
-  items: [inputs | split("|") | {id: .[0], priority: .[1], kind: .[2], title: (.[3:] | join("|"))}]}' > items.new <<'ITEMS' && mv items.new items.json
-1a|now|decision|Keep the shop's old export format? (by Dec 31)
-4|whenever|do|Try the kiosk build
+desk add <<'ITEMS'   # also rewords or moves an open item
+1a|now|decision|session 01a2ca70|Keep the shop's old export format? (by Dec 31)|yes, for one release
+4|whenever|do|card 48ad23b4|Try the kiosk build
 ITEMS
+desk answer 1a <<'WORDS'   # my exact words, before you pass them on
+1a yes
+WORDS
+# desk pause 4 2027-01-13 takes my words the same way. The date's optional.
+desk relayed 1a   # once passed on or acted on
+desk close 4      # settled without my answer
+desk reopen 1a    # ask me again, after an answer or a pause
 ```
 
-- Include every decision, hands-on check and approval: the first and last are `decision`, a hands-on check is `do`. Leave out what is on hold or handled.
-- `id` is the item's number in the list, and the second field is its group: `now`, `next` or `whenever`. `title` is a few plain words, with no pills or markdown. Start an approval's with "Approve:", and end one that has a deadline with it, as above.
-- The sidebar stops showing a list after 12 hours, so write it again when I come back after a break.
+- The fields are number, group, kind, source, title and your pick. An approval is a `decision`, and a hands-on check is `do`. Write a session, card or PR the same way each time.
+- The title is a few plain words. Start an approval's with "Approve:", and end with any deadline.
+- A saved yes never approves a deploy, spending, a deletion or a release, and you can't relay it as one.
+- The sidebar hides a list after 12 hours. After a break, run `desk add < /dev/null`.
 
 ## Hand off
 
