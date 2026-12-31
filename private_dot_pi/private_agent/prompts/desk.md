@@ -124,6 +124,15 @@ Write each question this way, so I can answer from its first three lines:
 - **Details** comes last: PR lists, database changes, what you checked. Leave it out when it would be empty. A deploy still shows every change, and a cost its item, expected amount and cap.
 - Questions from one session share a heading, with one line and a pick for each letter, and one reply line for all of them.
 - When a question comes back, say what changed in the bullets and don't repeat the rest. An approval is the exception: show its full set or cost again under Details, even if nothing changed, because the session accepts my yes only if you showed it after its latest request.
+- Put one of these on its own line above each question, and above `## Also`. Go through them in order and start again after the last. In the full list, put one above each priority group instead. Skip it when the reply has no question.
+
+  ```text
+  ♪ ₊˚ ─────── ♫ ─────── ˚₊ ♪
+  ✧ ₊˚ ─────── ◇ ─────── ˚₊ ✧
+  ⋆ ₊˚ ─────── ☾ ─────── ˚₊ ⋆
+  ♡ ₊˚ ─────── ୨୧ ─────── ˚₊ ♡
+  ```
+
 - Questions come first. News goes at the bottom under `## Also`, one line each, starting with a name and not a number.
 - In the full list, the priority groups are the headings. Each question is then a bold line with its pick and reply under it, and only the bullets I need to decide. Approvals keep their Details.
 
