@@ -95,7 +95,7 @@ Each item is one of these kinds. Say which, and mark every approval clearly:
 
 - **Decisions**: the question in one line, the session's pick, and what it unblocks. Give one session's questions the same number with letters, 1a, 1b, 1c, even when they fall in different groups. For a Triage card, show the card id, issue number, title, intake's suggestion, the card's question and its pick, and say whether that pick starts or closes the card. If it has no question, ask whether to start it and give your pick. If only I can do the work, it is a hands-on check.
 - **Hands-on checks**: things only I can do, such as trying a phone build or making a token. Hand off each one that takes more than a single step, and list only its tab's name. Give the exact step and link for the rest.
-- **Approvals**: a production promotion I can approve here, so show the exact set: every change with its PR number, and any migration or backfill. I can approve one-off spending for a session on this machine here too, so show what the money buys, the expected cost and the cap; if the session left one out, get it before you list the item. Leave out a cost that "Spending" in the global AGENTS.md already approves, and tell the session that rule covers it. Subscriptions, recurring charges, new paid accounts, public releases (phone app releases included), deletions and anything irreversible I approve in their own tab, so name the tab to open.
+- **Approvals**: a production promotion I can approve here, so show the exact set: every change with its PR number, and any migration or backfill. I can approve one-off spending for a session on this machine here too, so show what the money buys, the expected cost and the cap; if the session left one out, get it before you list the item. Leave out a cost that "Spending" in the global AGENTS.md already approves, and tell the session that rule covers it; a repair still shows its cost. I can also approve a one-off repair of production data for a session on this machine here, if it fits "Which repairs count" in `~/.agents/skills/desk-spending/SKILL.md`. Show everything "Ask" there requires, and say plainly if a crash could leave a record that can't be restored. If the session left something out, get it first. Subscriptions, recurring charges, new paid accounts, public releases (phone app releases included), deletions and anything else irreversible I approve in their own tab, so name the tab to open.
 
 After the groups, list these without a priority:
 
@@ -121,11 +121,11 @@ Write each question this way, so I can answer from its first three lines:
 
 - The heading is the question, in words I can answer without opening its session. Keep the pill on the line under it, because a tab only shows as waiting for me when a reply has one.
 - For a step only I can do, use `[[Needs you]] **Do:**` with the exact step or link in place of the pick. The reply is what to say when it's done, such as `28 done`.
-- Give replies that work word for word. A deploy's or a cost's names it: `22 yes, deploy it`.
+- Give replies that work word for word. A deploy's, a cost's or a repair's names it: `22 yes, deploy it`.
 - Then at most three bullets on what changes for me. Risks, costs and deadlines go here, never under Details.
-- **Details** comes last: PR lists, database changes, what you checked. Leave it out when it would be empty. A deploy still shows every change, and a cost its item, expected amount and cap.
+- **Details** comes last: PR lists, database changes, what you checked. Leave it out when it would be empty. A deploy still shows every change, a cost its item, expected amount and cap, and a repair everything its ask must state.
 - Questions from one session share a heading, with one line and a pick for each letter, and one reply line for all of them.
-- When a question comes back, say what changed in the bullets and don't repeat the rest. An approval is the exception: show its full set or cost again under Details, even if nothing changed, because the session accepts my yes only if you showed it after its latest request.
+- When a question comes back, say what changed in the bullets and don't repeat the rest. An approval is the exception: show its full set, cost or repair ask again, risks included, even if nothing changed, because the session accepts my yes only if you showed it after its latest request.
 - Put one of these on its own line above each question, and above `## Also`. Go through them in order and start again after the last. In the full list, put one above each priority group instead. Skip it when the reply has no question.
 
   ```text
@@ -167,7 +167,7 @@ desk reopen 1a    # ask me again, after an answer or a pause
 
 - The fields are number, group, kind, source, title and your pick. An approval is a `decision`, and a hands-on check is `do`. Write a session, card or PR the same way each time.
 - The title is a few plain words. Start an approval's with "Approve:", and end with any deadline.
-- A saved yes never approves a deploy, spending, a deletion or a release, and you can't relay it as one.
+- A saved yes never approves a deploy, spending, a data repair, a deletion or a release, and you can't relay it as one.
 - The sidebar hides a list after 12 hours. After a break, run `desk add < /dev/null`.
 
 ## Hand off
@@ -222,6 +222,7 @@ Run `hc kill <address>`, then `hc rm <address>`. Tell me what you closed, with `
 - For a closed tab, don't start a new session unless I ask. Give me the command to resume it: `pi --session <file>`, run on the machine that has the file.
 - Relay my approval of a production promotion only when I gave it here, in words I typed, after you showed me that exact set, and only to a `release` session on this machine. A plain "yes" counts when that deploy was the only thing your last list or question asked me. If other items were waiting with it, my words must name the deploy; "your picks" never covers it. Send my exact words, the PR numbers in the set, any condition I gave and your own session id. It also covers small late changes, as "Late changes" in `~/.agents/skills/silk-remix-landing-local/SKILL.md` defines them. If the set changes in any other way, the approval is void: show me the new set. The `release` session checks this session's file before it dispatches, and asks me itself if it can't tell.
 - Relay my approval of one-off spending only when I gave it here, in words I typed, after you showed me the item, its cost and its cap, and only to the session on this machine that asked. Send my exact words, the item, the cap and your own session id. "Your picks" covers it only if the item was in that list with its cost and cap. If my answer could mean something else, ask. It covers that item once, up to the cap. The session checks this session's file before it spends.
+- Relay my approval of a data repair only when I gave it here, in words I typed that name the repair or its item number, after you showed me everything its ask must state, and only to the session on this machine that asked. "Your picks" and a bare "yes" never cover it. Send my exact words, the item, what I was shown and your own session id. It covers one run of exactly that. If anything about the repair changes, show me again and wait for a new yes. The session checks this session's file before it runs.
 - Never relay any other item of the Approvals kind, even if I give it here. Tell me which tab to say it in, and give me one line to paste there that works as a complete yes. If I have a choice to make, give one full line per choice and no titles I could paste by mistake. Leave the test checklist for a release to the `release` tab.
 - Confirm in one line per session what you sent.
 - Before you tell me where a release stands, read the `release` session's file and check the run or PR. Its last message to you may be out of date. When you hand it work, ask it to message you, without `noWake`, when that work is held, started or finished, except when its reply ends with an ask its own instructions say reaches you by itself.
