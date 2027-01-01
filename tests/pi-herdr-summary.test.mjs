@@ -22,7 +22,11 @@ function harness(mode) {
   process.env.HERDR_TEST_LOG = log;
   process.env.PI_HERDR_SUMMARY_MODE = mode;
   const branch = [{ type: "message", message: { role: "assistant", stopReason: "stop", content: [{ type: "text", text: "The user wants short sidebar labels, with paid titles as the default." }] } }];
-  const session = { name: undefined };
+  // Like pi: every naming, by /name or an extension, appends a session_info entry, and the last one wins.
+  const session = {
+    get name() { return branch.findLast((entry) => entry.type === "session_info")?.name; },
+    set name(name) { branch.push({ type: "session_info", name }); },
+  };
   const pi = {
     registerCommand: (name, command) => handlers.set(`/${name}`, command.handler),
     on: (event, handler) => handlers.set(event, handler),
@@ -33,7 +37,7 @@ function harness(mode) {
   summaryExtension(pi);
   const ctx = {
     mode: "tui",
-    sessionManager: { getBranch: () => branch },
+    sessionManager: { getBranch: () => branch, getEntries: () => branch },
     modelRegistry: {
       getAll: () => [{ provider: "anthropic", id: "claude-haiku-4-5" }, { provider: "openai", id: "gpt-4o-mini" }],
       hasConfiguredAuth: () => true,
@@ -160,6 +164,54 @@ test("a name set with /name is never overwritten", async () => {
   await h.handlers.get("before_agent_start")({ messageType: "user", prompt: "Give me short Pi conversation summaries" }, h.ctx);
   await h.handlers.get("agent_settled")({ aborted: false }, h.ctx);
   assert.equal(h.session.name, "my own name");
+});
+
+async function turn(h, title) {
+  h.ctx.modelRegistry.complete = async () => ({ stopReason: "stop", content: [{ type: "text", text: title }] });
+  await h.handlers.get("before_agent_start")({ messageType: "user", prompt: "Next task" }, h.ctx);
+  await h.handlers.get("agent_settled")({ aborted: false }, h.ctx);
+}
+
+test("a name set with /name is kept when it equals the automatic title", async () => {
+  const h = harness("model");
+  await turn(h, "Desk");
+  h.session.name = "Desk";
+  await turn(h, "Gather blockers");
+  assert.equal(h.session.name, "Desk");
+  // Still protected after a title that matches it again, and after a restart.
+  await turn(h, "Desk");
+  await h.handlers.get("session_start")({}, h.ctx);
+  await turn(h, "Delete blockers");
+  assert.equal(h.session.name, "Desk");
+});
+
+test("a name set with /name while the same title is being generated is kept", async () => {
+  const h = harness("model");
+  await turn(h, "Gather blockers");
+  h.ctx.modelRegistry.complete = async () => {
+    h.session.name = "Desk";
+    return { stopReason: "stop", content: [{ type: "text", text: "Desk" }] };
+  };
+  await h.handlers.get("before_agent_start")({ messageType: "user", prompt: "Next task" }, h.ctx);
+  await h.handlers.get("agent_settled")({ aborted: false }, h.ctx);
+  await turn(h, "Delete blockers");
+  assert.equal(h.session.name, "Desk");
+});
+
+test("an automatic title keeps updating after a restart", async () => {
+  const h = harness("model");
+  await turn(h, "Gather blockers");
+  await h.handlers.get("session_start")({}, h.ctx);
+  await turn(h, "Delete blockers");
+  assert.equal(h.session.name, "Delete blockers");
+});
+
+test("a title restored to an unnamed session keeps updating", async () => {
+  const h = harness("model");
+  h.branch.push({ type: "custom", customType: "pi-summary", data: { title: "Gather blockers" } });
+  await h.handlers.get("session_start")({}, h.ctx);
+  await turn(h, "Delete blockers");
+  assert.equal(h.session.name, "Delete blockers");
 });
 
 test("resuming names an unnamed session from its saved title", async () => {

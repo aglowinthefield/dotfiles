@@ -2,7 +2,7 @@
 // PI_HERDR_SUMMARY_MODEL picks the model as provider/id; the default is anthropic/claude-haiku-4-5.
 // The title also becomes the pi session name, which pi puts in the terminal title, so
 // herdr-bar and the Herdr app's tab-names mod (~/code/herdr.garden) name the tab from it.
-// A name set with /name is never overwritten.
+// A name set with /name is never overwritten, even one that matches the automatic title.
 // The model sees at most 600 characters each of the prompt and assistant reply.
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -78,10 +78,22 @@ export default function (pi: ExtensionAPI) {
   let prompt = "";
   let prior = "";
 
-  // Only claim the session name while it is empty or still the one this extension wrote.
-  function rename(title: string, previous: string): void {
-    const current = pi.getSessionName();
-    if (!current || current === previous) pi.setSessionName(title);
+  // pi logs every naming the same way, whoever made it. This extension saves its title right after
+  // it names the session, so the current name is automatic only if that saved title comes next.
+  function namedByUser(ctx: ExtensionContext): boolean {
+    if (!pi.getSessionName()) return false;
+    const entries = ctx.sessionManager.getEntries();
+    const index = entries.findLastIndex((entry) => entry.type === "session_info");
+    const named = entries[index], next = entries[index + 1];
+    if (named?.type !== "session_info" || next?.type !== "custom" || next.customType !== source) return true;
+    const saved = next.data as { title?: unknown; renamed?: unknown } | undefined;
+    return saved?.title !== named.name || saved?.renamed === false;
+  }
+
+  function save(ctx: ExtensionContext, title: string): void {
+    const renamed = !namedByUser(ctx);
+    if (renamed) pi.setSessionName(title);
+    pi.appendEntry(source, { title, renamed });
   }
 
   pi.on("session_start", async (_event, ctx) => {
@@ -90,7 +102,7 @@ export default function (pi: ExtensionAPI) {
     prior = saved?.type === "custom" && typeof (saved.data as { title?: unknown } | undefined)?.title === "string"
       ? label((saved.data as { title: string }).title) : "";
     const off = process.env.PI_HERDR_SUMMARY_MODE === "off";
-    if (prior && !off && currentPane(ctx)) rename(prior, prior);
+    if (prior && !off && currentPane(ctx) && !pi.getSessionName()) save(ctx, prior);
     await publish(ctx, off ? undefined : prior); // Do not inherit another session's label.
   });
 
@@ -163,9 +175,8 @@ export default function (pi: ExtensionAPI) {
 
   async function publishTitle(ctx: ExtensionContext, title: string): Promise<void> {
     if (!title) return;
-    rename(title, prior);
+    save(ctx, title);
     prior = title;
-    pi.appendEntry(source, { title });
     await publish(ctx, title);
   }
 }
