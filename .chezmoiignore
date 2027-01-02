@@ -20,6 +20,9 @@ AppData
 .config/systemd
 {{- end }}
 {{- if ne .chezmoi.hostname "yuzu" }}
+# The background shell job trial runs on yuzu only.
+.pi/agent/extensions/background-jobs.ts
+.config/git/ignore
 # Only yuzu has the Neko Capital journal.
 .config/fish/functions/neko.fish
 # yuzu's tailnet landing page and metrics; see run_onchange_after_64_yuzu-dashboard.

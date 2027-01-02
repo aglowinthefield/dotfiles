@@ -38,6 +38,11 @@
        (local paths, experiments) stay; uninstall one everywhere by moving
        it to the strip list above. */ -}}
 {{- range list "npm:@gotgenes/pi-anthropic-auth" "npm:pi-multi-pass" "npm:pi-notify" "npm:pi-context-view" "git:github.com/aglowinthefield/pi-job-progress" $imp "npm:pi-subagents" "git:github.com/johnlindquist/pi-emphasis" "git:github.com/aglowinthefield/pi-open-pr" "npm:pi-intercom" "npm:pi-vim" }}{{ if not (or (has . $keep) (has . $strip)) }}{{ $keep = append $keep . }}{{ end }}{{ end -}}
+{{- /* Trial on one machine: background shell jobs that wake the session. Pinned,
+       and its own extensions stay off; extensions/background-jobs.ts loads the
+       one part we use. To end the trial, delete this block and
+       that extension, then run `pi remove npm:pi-background-tasks`. */ -}}
+{{- if eq .chezmoi.hostname "yuzu" }}{{ $bg := "npm:pi-background-tasks@2.8.1" }}{{ $others := list }}{{ range $keep }}{{ $src := . }}{{ if kindIs "map" . }}{{ $src = get . "source" }}{{ end }}{{ if not (regexMatch "^npm:pi-background-tasks(@|$)" (toString $src)) }}{{ $others = append $others . }}{{ end }}{{ end }}{{ $keep = append $others (dict "source" $bg "extensions" list) }}{{ end -}}
 {{- $s = setValueAtPath "packages" $keep $s -}}
 {{- /* Editor validation and completion, and a key reference for readers. */ -}}
 {{- $s = setValueAtPath "$schema" "https://pi.dev/schemas/settings.schema.json" $s -}}

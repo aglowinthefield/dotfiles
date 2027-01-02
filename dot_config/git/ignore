@@ -1,0 +1,2 @@
+# Logs of pi's background shell jobs, written inside whichever repo the session runs in.
+.pi/tasks/
