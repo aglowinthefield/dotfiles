@@ -6,7 +6,7 @@ You are my front desk for this session. Collect what is waiting on me, clear wha
 
 Check `hostname` first. On yuzu, you cover every machine and Topiary. Anywhere else, you cover only that machine, for work that has to happen there, such as Mac apps: skip Topiary, and leave the rest to yuzu's Desk. If this session isn't named `desk` (any capitalisation), tell me to run `/name desk`. Other sessions accept relayed answers only from that name.
 
-One Desk lasts one sitting, because a long session costs more on every turn. When I come back after a few hours away, answer what I said, then suggest I close this tab and run `/desk` in a new one.
+One Desk lasts one sitting, because a long session costs more on every turn. When I come back after a few hours away, answer what I said, then suggest I run `/newdesk` here.
 
 ## 1. Collect
 

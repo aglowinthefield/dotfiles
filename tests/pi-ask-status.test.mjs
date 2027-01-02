@@ -54,6 +54,7 @@ function harness(mode = "tui", { desk, name = "my session", file = "/s.jsonl", i
     on: (event, handler) => handlers.set(event, handler),
     events: bus,
     getSessionName: () => name,
+    registerCommand: (command, { handler }) => handlers.set(`/${command}`, handler),
   };
   askStatus(pi);
   const ctx = {
@@ -90,7 +91,7 @@ function harness(mode = "tui", { desk, name = "my session", file = "/s.jsonl", i
   const settle = (aborted = false) => handlers.get("agent_settled")({ aborted }, ctx);
   const start = () => handlers.get("agent_start")({}, ctx);
   handlers.get("session_start")({}, ctx);
-  const fire = (event, data = {}) => handlers.get(event)(data, ctx);
+  const fire = (event, data = {}, context = ctx) => handlers.get(event)(data, context);
   const type = (text, source = "interactive") => fire("input", { text, source });
   // What this session is given before a run and after a turn, kept in its entries as pi does.
   const keep = (message) => {
@@ -322,7 +323,7 @@ test("only Tom can read the table, and tabs writing at once lose nothing", async
   const script = `
     const { default: askStatus } = await import(${JSON.stringify(new URL("../private_dot_pi/private_agent/extensions/ask-status.ts", import.meta.url))});
     const on = {};
-    askStatus({ on: (e, f) => { on[e] = f; }, getSessionName: () => "busy", events: { on() {}, emit: (e, d) => e === "intercom:extension-register" && d.onReady({}) } });
+    askStatus({ on: (e, f) => { on[e] = f; }, registerCommand() {}, getSessionName: () => "busy", events: { on() {}, emit: (e, d) => e === "intercom:extension-register" && d.onReady({}) } });
     const ctx = { mode: "tui", ui: { notify: (m) => { throw new Error(m); } }, sessionManager: { getSessionId: () => process.env.ID, getSessionFile: () => "/s" } };
     for (let i = 0; i < 40; i++) on.input({ source: "interactive", text: process.env.ID + " line " + i + "." }, ctx);`;
   await Promise.all(["a", "b", "c"].map((ID) => promisify(execFile)(process.execPath, ["--input-type=module", "-e", script], { env: { ...process.env, ID } })));
@@ -405,6 +406,41 @@ test("only a session whose asks reach Desk is told not to message Desk first", (
 test("pill detail and a bare pill line still read as an ask", () => {
   assert.equal(askIn("Scoreboard [[Done 6]] [[Needs you 1]]"), "Scoreboard");
   assert.equal(askIn("[[Decision]]"), "Waiting for you");
+});
+
+// Runs /newdesk against a stand-in for pi's session switch and returns what happened, in order.
+async function newDesk(args, { cancelled = false, fails = false } = {}) {
+  const steps = [];
+  const ctx = {
+    async newSession({ setup, withSession }) {
+      if (cancelled) return { cancelled };
+      await setup({ appendSessionInfo: (name) => steps.push(`name ${name}`) });
+      await withSession({
+        ui: { notify: (message, type) => steps.push(`${type}: ${message}`) },
+        async sendUserMessage(text, options) {
+          steps.push(`send ${text}`);
+          assert.deepEqual(options, { expandPromptTemplates: true }, "pi expands the /desk prompt");
+          if (fails) throw new Error("no model");
+        },
+      });
+      return { cancelled };
+    },
+  };
+  await harness().fire("/newdesk", args, ctx);
+  return steps;
+}
+
+test("/newdesk names the new session before it sends /desk once", async () => {
+  assert.deepEqual(await newDesk(""), ["name Desk", "send /desk"]);
+  assert.deepEqual(await newDesk("silk-remix"), ["name Desk", "send /desk silk-remix"]);
+});
+
+test("a cancelled /newdesk names and sends nothing", async () => {
+  assert.deepEqual(await newDesk("", { cancelled: true }), []);
+});
+
+test("/newdesk reports a /desk that can't start, because a thrown error makes pi exit", async () => {
+  assert.deepEqual(await newDesk("", { fails: true }), ["name Desk", "send /desk", "error: /desk didn't start: no model"]);
 });
 
 test("background subagents keep an idle pi reported as working, an ask wins", async () => {

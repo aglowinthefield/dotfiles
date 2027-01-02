@@ -42,6 +42,8 @@
 // - This depends on pi-intercom's outbox and extension registry (README, "Extension outbox"), its
 //   default `confirmSend` and `inboundTrigger` settings.
 //
+// /newdesk starts a fresh Desk in this tab: /new, the name Desk and the /desk prompt in one command.
+//
 // Background subagents: while an async pi-subagents run is going and pi itself is idle, pi is
 // reported as working ("2 subagents running") instead of done, so the tab doesn't look finished.
 // An open ask still wins. When the last run ends with no ask open, pi goes back to done. This
@@ -267,6 +269,28 @@ export default function (pi: ExtensionAPI) {
   pi.on("turn_end", (event, ctx) => {
     const message = event.outcome === "completed" ? news(ctx) : undefined;
     return message && { entries: [...event.entries, { type: "custom_message", ...message }] };
+  });
+
+  pi.registerCommand("newdesk", {
+    description: "Start a fresh Desk in this tab. The current session stays resumable",
+    handler: async (args, ctx) => {
+      // If the new session is cancelled, neither callback runs.
+      await ctx.newSession({
+        // Named before session_start, so pi-intercom never lists it under another name.
+        setup: async (session) => {
+          session.appendSessionInfo("Desk");
+        },
+        // `ui` is taken now because `ctx.ui` throws once this session is replaced too. An error that
+        // leaves this callback makes pi exit.
+        withSession: async ({ ui, sendUserMessage }) => {
+          try {
+            await sendUserMessage(`/desk ${args}`.trim(), { expandPromptTemplates: true });
+          } catch (error: any) {
+            ui.notify(`/desk didn't start: ${error?.message ?? error}`, "error");
+          }
+        },
+      });
+    },
   });
 
   const handToDesk = async (ask: string, ctx: ExtensionContext): Promise<string | undefined> => {
