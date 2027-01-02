@@ -87,6 +87,10 @@
        named or aliased, so it never applied; drop that stale key. */ -}}
 {{- $s = setValueAtPath "subagents.agentOverrides" (unset (dig "subagents" "agentOverrides" dict $s) "explorer") $s -}}
 {{- $s = setValueAtPath "subagents.agentOverrides.scout.model" "anthropic/claude-sonnet-5-6" $s -}}
+{{- /* Claude writes most changes, so reviews default to GPT. Without this a
+       reviewer inherits the session's model, the author's own family. A launch
+       that names a model still wins; changes GPT wrote need one. */ -}}
+{{- $s = setValueAtPath "subagents.agentOverrides.reviewer.model" "openai/gpt-6.3-astra:high" $s -}}
 {{- /* A quiet transcript: no thinking text and no "Cache warmed" lines. Warming
        itself stays on. Enforced, because every machine already has the old
        values. Ctrl+T shows thinking again, and pi saves that here, so the next
