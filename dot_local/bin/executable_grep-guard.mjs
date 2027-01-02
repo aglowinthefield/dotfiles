@@ -1,22 +1,23 @@
 #!/usr/bin/env node
-// grep-guard: block shell grep in agent commands, so agents search with ripgrep.
+// grep-guard: keep recursive grep in agent commands out of node_modules and other copied trees.
 //
-// The pi extension imports reason() and record() directly. Claude Code runs this file as a
-// PreToolUse hook on Bash.
+// The pi extension imports rewrite(), reason() and record() directly. It runs the command with a
+// grep that skips those folders, and blocks only what rewrite() can't fix. Claude Code runs this
+// file as a PreToolUse hook on Bash, which blocks every match.
 //
 // Usage:
 //   grep-guard.mjs check COMMAND   exit 2 with the reason on stderr if COMMAND is blocked
 //   grep-guard.mjs                 read a Claude Code PreToolUse event on stdin
 //   grep-guard.mjs stats           blocks per session, to see whether agents learn the rule
 //
-// Only recursive grep is blocked: grep, egrep, fgrep or zgrep run as a command (at the start of a
+// Only recursive grep is matched: grep, egrep, fgrep or zgrep run as a command (at the start of a
 // line, after | ; & ( or a backtick, or after xargs) with -r, -R or --recursive. That is where rg
 // wins: it skips .gitignored trees like node_modules and .worktrees, so a repo-wide search takes
 // milliseconds instead of minutes and returns source hits instead of vendored ones. Grep on stdin or
 // named files runs the same either way, so it passes. A command that really needs POSIX grep (a
 // remote host without rg, a portable script) passes when it contains the comment `# grep-ok`.
 //
-// Every block appends one line to $XDG_STATE_HOME/grep-guard.log (~/.local/state when unset):
+// Every block or rewrite appends one line to $XDG_STATE_HOME/grep-guard.log (~/.local/state when unset):
 // time, harness, session, cwd, command.
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
@@ -35,6 +36,27 @@ export function reason(command) {
     "- rg recurses and skips .gitignored files by default, so drop -r and any --exclude-dir. To search ignored and hidden files too, add -uu.",
     "Add `# grep-ok` to the command only when POSIX grep is truly required (remote host without rg, portable script).",
   ].join("\n");
+}
+
+// What the functions below can't fix: grep started by another program, shell or host, and a command
+// that names a skipped folder, since --exclude-dir would drop that folder without a word.
+const UNREACHED = /\b(?:xargs|sudo|env|command|type|which|hash|declare|unset)\s[^\n|;&]*grep\b|\bzgrep\s|(?<![\w.-])(?:(?:ba|da|fi|k|z)?sh|ssh|eval)(?![\w.-])/;
+const NAMED = /node_modules|\.(?:git|worktrees)(?![\w.-]|\/[\w.-])/;
+const FLAGS = "--exclude-dir=node_modules --exclude-dir=.git --exclude-dir=.worktrees";
+const FUNCTIONS = `grep() { command grep ${FLAGS} "$@"; }
+egrep() { command grep -E ${FLAGS} "$@"; }
+fgrep() { command grep -F ${FLAGS} "$@"; }
+echo 'grep-guard: grep -r skips node_modules, .git and .worktrees here; rg is faster. Add "# grep-ok" to search them.' >&2`;
+
+/**
+ * Return `command` with a grep that skips copied trees defined in front of it, or null if that can't
+ * fix it or might hide a result. The command's own text never changes, so quotes and heredocs stay
+ * intact.
+ */
+export function rewrite(command) {
+  if (!reason(command) || UNREACHED.test(command)) return null;
+  if (NAMED.test(command.replace(/--exclude-dir=[\w.*-]+/g, "").replace(/["'\\]/g, ""))) return null;
+  return `${FUNCTIONS}\n${command}`;
 }
 
 /** Append one block to the log. Never throws. */
