@@ -11,6 +11,6 @@ Your task and the repo's own instructions win over these.
 - Unless your task says otherwise, don't push, merge, deploy, publish, post or spend. Leave that to the agent that started you.
 {{- if eq .chezmoi.hostname "yuzu" }}
 {{- /* Only true on this machine; the others have different tools installed. */}}
-- On this machine `psql`, `pdftotext` and Python's PIL aren't installed. For Postgres, use the repo's own client or `psql` inside its container.
+- On this machine `pdftotext` isn't installed.
 - `ssh visitingstar` (the Mac) lands in fish. Wrap POSIX shell syntax: `ssh visitingstar "sh -c '...'"`. If it times out, the Mac is asleep: don't retry.
 {{- end }}
